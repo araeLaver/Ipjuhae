@@ -147,7 +147,7 @@ export default async function HomePage() {
           aria-label="계약 전 무료 안전 도구"
           className="mx-auto max-w-5xl px-4 pt-6"
         >
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Link
               href="/tools/hug-check"
               className="rounded-xl border bg-background p-4 transition-colors hover:border-primary/50 hover:bg-primary/5"
@@ -169,13 +169,23 @@ export default async function HomePage() {
               </p>
             </Link>
             <Link
-              href="/trust-center"
+              href="/tools/contract-day"
               className="rounded-xl border bg-background p-4 transition-colors hover:border-primary/50 hover:bg-primary/5"
             >
-              <span className="text-[11px] font-bold text-primary">특허 검증 엔진</span>
-              <h2 className="mt-1 text-sm font-bold">신뢰센터 · Trust Card</h2>
+              <span className="text-[11px] font-bold text-primary">현장 체크시트</span>
+              <h2 className="mt-1 text-sm font-bold">계약 당일 체크 · 대항력 타임라인</h2>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                원본 대신 필요한 최소 사실만 검증카드로 공유하고 언제든 즉시 회수하세요.
+                가계약부터 잔금·전입신고까지 15개 필수 확인을 체크하고 1장 PDF로 인쇄하세요.
+              </p>
+            </Link>
+            <Link
+              href="/demo/trust-card"
+              className="rounded-xl border bg-background p-4 transition-colors hover:border-primary/50 hover:bg-primary/5"
+            >
+              <span className="text-[11px] font-bold text-primary">특허 10초 체험</span>
+              <h2 className="mt-1 text-sm font-bold">Trust Card · 즉시 회수 데모</h2>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                로그인 없이 최소공개 검증카드 발급·즉시 회수·근저당 자동 롤백을 체험해 보세요.
               </p>
             </Link>
           </div>

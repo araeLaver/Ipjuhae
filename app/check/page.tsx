@@ -36,6 +36,8 @@ export default function CheckPage() {
         <a href="#candidates" className="font-semibold text-primary underline">저장한 후보 집 보기</a>
         <Link href="/tools/hug-check" className="text-muted-foreground underline underline-offset-4 hover:text-primary">HUG 126% 보증보험 계산기</Link>
         <Link href="/tools/special-terms" className="text-muted-foreground underline underline-offset-4 hover:text-primary">전세 필수 특약 생성기</Link>
+        <Link href="/tools/contract-day" className="text-muted-foreground underline underline-offset-4 hover:text-primary">계약 당일 체크시트</Link>
+        <Link href="/demo/trust-card" className="text-muted-foreground underline underline-offset-4 hover:text-primary">특허 Trust Card 체험</Link>
       </div>
       <DepositRiskCheck />
 
