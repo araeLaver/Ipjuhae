@@ -80,10 +80,21 @@ export const fetchMyViewAuditLogs = (...a) => globalThis.__trustCenterQA.fetchMy
     `export const useAuth = () => ({ user: globalThis.__trustCenterQAUser.current });`
   )
 
+  const safeArea = join(dir, 'safe-area.js')
+  writeFileSync(
+    safeArea,
+    `import React from 'react';
+export const SafeAreaView = ({ children, style, edges = [] }) =>
+  React.createElement('div', { style, 'data-safe-area-edges': edges.join(',') }, children);
+export const useSafeAreaInsets = () => ({ top: 0, right: 0, bottom: 48, left: 0 });
+`
+  )
+
   const plugin = {
     name: 'mobile-trust-center-qa',
     setup(b: any) {
       b.onResolve({ filter: /^react-native$/ }, () => ({ path: native }))
+      b.onResolve({ filter: /^react-native-safe-area-context$/ }, () => ({ path: safeArea }))
       b.onResolve({ filter: /^@react-navigation\/native$/ }, () => ({ path: navigation }))
       b.onResolve({ filter: /^\.\.\/services\/api$/ }, () => ({ path: apiMock }))
       b.onResolve({ filter: /^\.\.\/contexts\/AuthContext$/ }, () => ({ path: authMock }))

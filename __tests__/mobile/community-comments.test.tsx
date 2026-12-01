@@ -36,8 +36,11 @@ export const TextInput=({value,onChangeText,placeholder,style,multiline})=>React
   // 기대는 하네스의 전형적인 값이다. 이제는 실제 모듈을 그대로 번들한다.
   const client = join(dir, 'client.js')
   writeFileSync(client, 'export const apiClient={get:(...args)=>globalThis.__communityQA.get(...args),post:(...args)=>globalThis.__communityQA.get(...args)};')
+  const safeArea = join(dir, 'safe-area.js')
+  writeFileSync(safeArea, `import React from 'react'; export const SafeAreaView=({children,style,edges=[]})=>React.createElement('div',{style,'data-safe-area-edges':edges.join(',')},children); export const useSafeAreaInsets=()=>({top:0,right:0,bottom:48,left:0});`)
   await build({ entryPoints:['mobile/src/screens/CommunityPostScreen.tsx'], bundle:true, platform:'node', format:'esm', outfile:join(dir,'screen.mjs'), external:['react'], plugins:[{name:'qa-native',setup(b){
     b.onResolve({filter:/^react-native$/},()=>({path:shim}))
+    b.onResolve({filter:/^react-native-safe-area-context$/},()=>({path:safeArea}))
     b.onResolve({filter:/^\.\/apiClient$/},()=>({path:client}))
   }}] })
   Screen = (await import(/* @vite-ignore */ pathToFileURL(join(dir,'screen.mjs')).href)).default

@@ -15,6 +15,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import * as api from '../services/api';
 import { Message } from '../types';
@@ -22,6 +23,7 @@ import { Message } from '../types';
 type Props = NativeStackScreenProps<RootStackParamList, 'ChatRoom'>;
 
 const ChatRoomScreen: React.FC<Props> = ({ route }) => {
+  const insets = useSafeAreaInsets();
   const { conversationId } = route.params;
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
@@ -159,7 +161,7 @@ const ChatRoomScreen: React.FC<Props> = ({ route }) => {
           </View>
         )}
       />
-      <View style={styles.inputContainer}>
+      <View style={[styles.inputContainer, { paddingBottom: Math.max(12, insets.bottom) }]}>
         <TextInput
           style={styles.textInput}
           value={inputText}

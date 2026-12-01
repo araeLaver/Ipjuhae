@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import * as api from '../services/api';
 import { Listing } from '../types';
@@ -28,6 +29,7 @@ type Props = {
 const { width } = Dimensions.get('window');
 
 const ListingDetailScreen: React.FC<Props> = ({ navigation, route }) => {
+  const insets = useSafeAreaInsets();
   const { listingId } = route.params;
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
@@ -167,7 +169,7 @@ const ListingDetailScreen: React.FC<Props> = ({ navigation, route }) => {
       </ScrollView>
 
       {/* Contact Button */}
-      <View style={styles.contactBar}>
+      <View style={[styles.contactBar, { paddingBottom: Math.max(16, insets.bottom) }]}>
         <TouchableOpacity style={styles.contactButton} onPress={handleContact}>
           <Text style={styles.contactButtonText}>문의하기</Text>
         </TouchableOpacity>

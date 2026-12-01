@@ -13,6 +13,7 @@ import {
   Linking,
 } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import { useAuth } from '../contexts/AuthContext';
 import Constants from 'expo-constants';
@@ -121,6 +122,7 @@ const SettingsScreen: React.FC<Props> = ({ navigation }) => {
   );
 
   return (
+    <SafeAreaView style={styles.container} edges={['bottom']}>
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {sections.map((section, sIdx) => (
         <View key={sIdx} style={styles.section}>
@@ -140,6 +142,7 @@ const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         입주해 v{Constants.expoConfig?.version || '1.0.0'}
       </Text>
     </ScrollView>
+    </SafeAreaView>
   );
 };
 
