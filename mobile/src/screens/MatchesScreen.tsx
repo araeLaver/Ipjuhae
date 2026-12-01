@@ -15,6 +15,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import * as api from '../services/api';
 import { MatchedListing } from '../services/api';
@@ -101,7 +102,7 @@ const MatchesScreen: React.FC<Props> = ({ navigation }) => {
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['bottom']}>
       {loadError && (
         <View style={styles.errorContainer}>
           <Text style={styles.emptyTitle}>매칭 결과를 불러오지 못했습니다</Text>
@@ -124,7 +125,7 @@ const MatchesScreen: React.FC<Props> = ({ navigation }) => {
           </View>
         )}
       />
-    </View>
+    </SafeAreaView>
   );
 };
 

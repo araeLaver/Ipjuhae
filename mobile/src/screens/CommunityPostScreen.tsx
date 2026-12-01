@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import * as api from '../services/api';
 import { ROLE_LABELS, authorDisplayName } from '../lib/community';
@@ -150,6 +151,7 @@ const CommunityPostScreen: React.FC<Props> = ({ route }) => {
   const created = new Date(post.createdAt);
 
   return (
+    <SafeAreaView style={styles.container} edges={['bottom']}>
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -246,6 +248,7 @@ const CommunityPostScreen: React.FC<Props> = ({ route }) => {
       </View>
     </ScrollView>
     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };
 

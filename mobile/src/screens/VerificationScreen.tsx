@@ -14,6 +14,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import * as api from '../services/api';
 import { VerificationStatus } from '../types';
@@ -137,6 +138,7 @@ const VerificationScreen: React.FC<Props> = ({ navigation }) => {
   }
 
   return (
+    <SafeAreaView style={styles.container} edges={['bottom']}>
     <ScrollView
       style={styles.container}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
@@ -197,6 +199,7 @@ const VerificationScreen: React.FC<Props> = ({ navigation }) => {
 
       <View style={styles.bottomPadding} />
     </ScrollView>
+    </SafeAreaView>
   );
 };
 

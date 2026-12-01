@@ -146,6 +146,15 @@ export const useNavigation = () => ({ navigate: () => {} });
   )
   const empty = join(dir, 'empty.js')
   writeFileSync(empty, `export default {};`)
+  const safeArea = join(dir, 'safe-area.js')
+  writeFileSync(
+    safeArea,
+    `import React from 'react';
+export const SafeAreaView = ({ children, style, edges = [] }) =>
+  React.createElement('div', { style, 'data-safe-area-edges': edges.join(',') }, children);
+export const useSafeAreaInsets = () => ({ top: 0, right: 0, bottom: 48, left: 0 });
+`
+  )
 
   const entry = join(dir, 'entry.tsx')
   const src = join(process.cwd(), 'mobile/src')
@@ -170,6 +179,7 @@ export { AuthProvider } from '${src}/contexts/AuthContext';
         name: 'qa-community',
         setup(b) {
           b.onResolve({ filter: /^react-native$/ }, () => ({ path: native }))
+          b.onResolve({ filter: /^react-native-safe-area-context$/ }, () => ({ path: safeArea }))
           b.onResolve({ filter: /async-storage$/ }, () => ({ path: asyncStorage }))
           b.onResolve({ filter: /^expo-constants$/ }, () => ({ path: constants }))
           b.onResolve({ filter: /notificationService$/ }, () => ({ path: notifications }))

@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState,useCallback} from 'react';
 import {ScrollView,View,Text,TextInput,TouchableOpacity,Share,StyleSheet,Alert} from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
 import {uuid} from 'expo-modules-core';
 import {apiClient,ApiError} from '../services/apiClient';
 import {useAuth} from '../contexts/AuthContext';
@@ -24,7 +25,7 @@ export default function ContractTalkScreen(){
  const button=(text:string,fn:()=>void,disabled=false)=><TouchableOpacity accessibilityRole="button" accessibilityLabel={text} disabled={busy||disabled} style={[styles.button,(busy||disabled)&&{opacity:0.4}]} onPress={fn}><Text>{text}</Text></TouchableOpacity>;
  const input=(label:string,value:string,set:(s:string)=>void,multiline=false,maxLength=500)=><View style={styles.section}><Text>{label}</Text><TextInput accessibilityLabel={label} style={styles.input} value={value} onChangeText={set} multiline={multiline} maxLength={maxLength} autoCapitalize="none" /></View>;
  const frozen=!talk||talk.inactive||talk.progress==='confirmed';
- return <ScrollView contentContainerStyle={styles.root} keyboardShouldPersistTaps="handled"><Text style={styles.title}>계약 전 대화 요청</Text><Text>답변과 시간은 당사자의 기록이며 사실 진위·법적 안전을 보장하지 않습니다. 대화에 개인정보·소득·세금 정보를 적지 마세요.</Text>{error&&<Text accessibilityRole="alert">{error}</Text>}
+ return <SafeAreaView style={styles.safeArea} edges={['bottom']}><ScrollView contentContainerStyle={styles.root} keyboardShouldPersistTaps="handled"><Text style={styles.title}>계약 전 대화 요청</Text><Text>답변과 시간은 당사자의 기록이며 사실 진위·법적 안전을 보장하지 않습니다. 대화에 개인정보·소득·세금 정보를 적지 마세요.</Text>{error&&<Text accessibilityRole="alert">{error}</Text>}
  {mode==='list'&&<><Text style={styles.title}>보낸·받은 요청</Text>{button('목록 새로고침',()=>void run(loadList))}{!items.length&&!busy&&<Text>보낸·받은 요청이 없습니다.</Text>}{items.map(i=><View key={i.id} style={styles.section}>{button(`${i.direction==='sent'?'보낸':'받은'} 요청 · ${labels[i.progress]}`,()=>void open(i))}<Text>만료 {new Date(i.expiresAt).toLocaleString()}</Text>{i.proposedTime&&<Text>{new Date(i.proposedTime).toLocaleString()} · {i.timeAccepted?'일정 합의':'확인 대기'}</Text>}</View>)}{user?.userType==='tenant'&&button('새 요청 만들기',()=>{key.current=uuid.v4();setEmail('');setTime('');setMode('create')})}</>}
  {mode==='create'&&<><Text>수리 연락 방법·입주 일정·추가 확인 사항을 질문합니다. 상대 계정 이메일을 확인하고 링크를 직접 전달하세요. 자동 메일은 보내지 않습니다.</Text>{input('상대 임대인의 계정 이메일',email,setEmail,false,254)}{input('가능한 시간 (YYYY-MM-DD HH:mm, 줄마다 최대 3개)',time,setTime,true)}{button('요청 만들기',()=>void run(async()=>{const r=await apiClient.post<{talk:Talk}>('/contract-talk',{recipientEmail:email,clientKey:key.current,slots:time.split('\n').filter(s=>s.trim()).map(iso)});setTalk(r.talk);setEndpoint(`/contract-talk/${r.talk.id}`);setMode('detail')}))}</>}
  {mode==='detail'&&talk&&<><Text style={styles.title}>{talk.cancelled?'취소':talk.inactive?'만료':labels[talk.progress]}</Text>{button('최신 내용 확인',()=>void run(async()=>{const r=await apiClient.get<{talk:Talk}>(endpoint);setTalk(r.talk);setAnswers(r.talk.answers);setProposal(r.talk.proposedTime?local(r.talk.proposedTime):'')}))}
@@ -38,6 +39,6 @@ export default function ContractTalkScreen(){
  {role==='tenant'&&!talk.inactive&&button('요청 취소',()=>Alert.alert('요청 취소','취소하면 상대가 더 이상 응답할 수 없습니다.',[{text:'돌아가기',style:'cancel'},{text:'취소하기',style:'destructive',onPress:()=>void change({action:'cancel'})}]))}</>}
  {mode!=='list'&&button('보낸·받은 요청으로 돌아가기',()=>void run(async()=>{setTalk(null);setMode('list');await loadList()}))}
  <View style={styles.section}><Text style={styles.bold}>불편한 점 알려주기</Text><Text>대화·소득·세금·연락처는 첨부하지 않습니다. 불편한 동작만 직접 설명해주세요.</Text>{feedbackDone?<Text>의견이 접수됐어요</Text>:<>{input('불편했던 동작',feedback,setFeedback,true,2000)}{button('의견 보내기',()=>void run(async()=>{await apiClient.post('/feature-requests',{message:feedback.trim(),source:'app'});setFeedbackDone(true);setFeedback('')}),!feedback.trim())}</>}</View>
- </ScrollView>
+ </ScrollView></SafeAreaView>
 }
-const styles=StyleSheet.create({root:{padding:20,gap:14,paddingBottom:40,backgroundColor:'#fbf6ef'},title:{fontSize:22,fontWeight:'700'},bold:{fontWeight:'700'},section:{gap:8,paddingVertical:12},input:{borderWidth:1,borderColor:'#aaa',borderRadius:8,padding:12,backgroundColor:'#fff'},button:{padding:14,borderWidth:1,borderColor:'#c2451f',borderRadius:8,backgroundColor:'#fff'}});
+const styles=StyleSheet.create({safeArea:{flex:1,backgroundColor:'#fbf6ef'},root:{padding:20,gap:14,paddingBottom:40,backgroundColor:'#fbf6ef'},title:{fontSize:22,fontWeight:'700'},bold:{fontWeight:'700'},section:{gap:8,paddingVertical:12},input:{borderWidth:1,borderColor:'#aaa',borderRadius:8,padding:12,backgroundColor:'#fff'},button:{padding:14,borderWidth:1,borderColor:'#c2451f',borderRadius:8,backgroundColor:'#fff'}});

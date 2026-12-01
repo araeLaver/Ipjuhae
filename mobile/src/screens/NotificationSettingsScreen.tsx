@@ -1,5 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNotifications } from '../contexts/NotificationContext';
 import { openNotificationSettings } from '../services/notificationService';
 
@@ -13,7 +14,7 @@ export default function NotificationSettingsScreen() {
       : '알림을 켜면 기기 권한을 요청합니다.';
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['bottom']}>
       <View style={styles.card}>
         <View style={styles.row}>
           <View style={styles.copy}>
@@ -45,7 +46,7 @@ export default function NotificationSettingsScreen() {
         <Text style={styles.retryButtonText}>상태 다시 확인</Text>
       </TouchableOpacity>
       <Text style={styles.note}>알림 초기화나 토큰 등록이 실패해도 앱의 다른 기능은 계속 사용할 수 있습니다.</Text>
-    </View>
+    </SafeAreaView>
   );
 }
 

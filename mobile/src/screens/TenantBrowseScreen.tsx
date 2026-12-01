@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import * as api from '../services/api';
 import { TenantProfile } from '../types';
@@ -169,7 +170,7 @@ const TenantBrowseScreen: React.FC<Props> = ({ navigation }) => {
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['bottom']}>
       <FlatList
         data={tenants}
         keyExtractor={(item) => item.userId.toString()}
@@ -194,7 +195,7 @@ const TenantBrowseScreen: React.FC<Props> = ({ navigation }) => {
           )
         }
       />
-    </View>
+    </SafeAreaView>
   );
 };
 

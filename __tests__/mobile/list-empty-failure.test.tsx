@@ -68,7 +68,7 @@ export const Platform={OS:'ios', select:o=>o.ios};
 export const StyleSheet={create:s=>s}; export const Alert={alert:()=>{}}; export const Linking={openURL:()=>{}};
 `)
   const safeArea = join(dir, 'safe-area.js')
-  writeFileSync(safeArea, `import React from 'react'; export const SafeAreaView=({children, style, edges})=>React.createElement('div', {style, 'data-safe-area-edges':edges.join(',')}, children);`)
+  writeFileSync(safeArea, `import React from 'react'; export const SafeAreaView=({children, style, edges=[]})=>React.createElement('div', {style, 'data-safe-area-edges':edges.join(',')}, children); export const useSafeAreaInsets=()=>({top:0,right:0,bottom:48,left:0});`)
   const navigation = join(dir, 'navigation.js')
   writeFileSync(navigation, `import React from 'react'; export const useFocusEffect = fn => React.useEffect(() => fn(), [fn]);`)
   const constants = join(dir, 'constants.js')

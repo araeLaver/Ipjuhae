@@ -21,6 +21,7 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import { useAuth } from '../contexts/AuthContext';
 import { colors } from '../theme';
@@ -178,6 +179,7 @@ const TrustCenterScreen: React.FC<Props> = ({ navigation }) => {
   const activeCardsCount = cards.filter((c) => c.status === 'issued').length;
 
   return (
+    <SafeAreaView style={styles.container} edges={['bottom']}>
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
@@ -475,6 +477,7 @@ const TrustCenterScreen: React.FC<Props> = ({ navigation }) => {
         원본과 당사자 신분을 직접 최종 확인해 주세요.
       </Text>
     </ScrollView>
+    </SafeAreaView>
   );
 };
 
