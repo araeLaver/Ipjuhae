@@ -147,7 +147,7 @@ export default async function HomePage() {
           aria-label="계약 전 무료 안전 도구"
           className="mx-auto max-w-5xl px-4 pt-6"
         >
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Link
               href="/tools/hug-check"
               className="rounded-xl border bg-background p-4 transition-colors hover:border-primary/50 hover:bg-primary/5"
@@ -176,6 +176,16 @@ export default async function HomePage() {
               <h2 className="mt-1 text-sm font-bold">계약 당일 체크 · 대항력 타임라인</h2>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 가계약부터 잔금·전입신고까지 15개 필수 확인을 체크하고 1장 PDF로 인쇄하세요.
+              </p>
+            </Link>
+            <Link
+              href="/tools/rent-convert"
+              className="rounded-xl border bg-background p-4 transition-colors hover:border-primary/50 hover:bg-primary/5"
+            >
+              <span className="text-[11px] font-bold text-primary">전환율 계산</span>
+              <h2 className="mt-1 text-sm font-bold">전월세 전환율 · 반전세 계산기</h2>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                적정 월세·전세 환산, 대출 금리 비교와 반전세 협상 카톡 초안을 3초 만에 계산하세요.
               </p>
             </Link>
             <Link
