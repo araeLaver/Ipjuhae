@@ -76,17 +76,24 @@ export default function ServicePage() {
           )}
         </section>
         <section className="space-y-3">
-          <h2 className="text-xl font-bold">사업자 도입·이용 문의</h2>
+          <h2 className="text-xl font-bold">공인중개사무소 · 사업자 도입 문의</h2>
           <p>
-            이용 목적과 필요한 범위를 알려주세요. 지원 범위·가격·제공 조건을
-            확인한 뒤 진행합니다.
+            성남권(분당·판교·수정·중원) 개업공인중개사무소 대상 첫 1건 무료 체험 파일럿을 운영 중입니다.
           </p>
-          <a
-            className="font-semibold text-primary underline"
-            href="mailto:ipjuhae.official@gmail.com?subject=%EC%9E%85%EC%A3%BC%ED%95%B4%20%EC%84%9C%EB%B9%84%EC%8A%A4%20%EB%8F%84%EC%9E%85%20%EB%AC%B8%EC%9D%98"
-          >
-            ipjuhae.official@gmail.com
-          </a>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link
+              href="/broker"
+              className="inline-block rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground"
+            >
+              공인중개사 첫 1건 무료 체험 보기 →
+            </Link>
+            <a
+              className="font-semibold text-primary underline text-sm"
+              href="mailto:ipjuhae.official@gmail.com?subject=%EC%9E%85%EC%A3%BC%ED%95%B4%20%EC%84%9C%EB%B9%84%EC%8A%A4%20%EB%8F%84%EC%9E%85%20%EB%AC%B8%EC%9D%98"
+            >
+              ipjuhae.official@gmail.com
+            </a>
+          </div>
           <p className="text-sm text-muted-foreground">
             문의에 주소·연락처 외 개인정보나 계약서 원본을 포함하지 마세요.
           </p>

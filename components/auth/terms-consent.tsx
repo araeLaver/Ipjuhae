@@ -84,6 +84,10 @@ export function TermsConsent({
           </span>
         </label>
       </div>
+
+      <p className="text-[11px] leading-relaxed text-muted-foreground bg-muted/50 rounded-md px-2.5 py-2">
+        입주해는 부동산 중개나 개인신용평가를 수행하지 않는 확인·설명 지원 도구이며, 원문 서류·주민등록번호·계좌번호는 상대방에게 공개하지 않습니다.
+      </p>
     </div>
   )
 }

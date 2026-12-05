@@ -377,6 +377,7 @@ export default async function HomePage() {
             >
               {[
                 ['/service', '서비스·요금·문의'],
+                ['/broker', '공인중개사 파일럿'],
                 ['/check', '보증금 점검'],
                 ['/policy/news', '정책소식'],
                 ['/policy', '전세 제도'],
