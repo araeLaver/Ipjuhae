@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 
 export const metadata: Metadata = {
-  title: '공인중개사무소 안심중개 검증카드 파일럿 | 입주해',
+  title: '공인중개사무소 안심중개 검증카드 파일럿',
   description:
     '계약금 지급·서명 직전 원본 서류 유출 없이 최소 사실만 1장의 검증카드(Trust Card)로 공유하고, 근저당 변동 시 즉시 차단하는 성남권 공인중개사무소 전용 확인·설명 지원 도구. 첫 1건 무료 체험.',
   alternates: { canonical: '/broker' },
