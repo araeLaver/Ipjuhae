@@ -13,7 +13,7 @@ describe('broker pilot validation & formatting', () => {
     const res = validateBrokerPilotInput({
       officeName: '판교안심공인중개사사무소',
       region: BROKER_PILOT_REGIONS[1],
-      phone: '010-7701-2721',
+      phone: '010-1234-5678',
       email: 'Office@Example.COM ',
       consent: true,
       nonBrokerageAck: true,
@@ -21,7 +21,7 @@ describe('broker pilot validation & formatting', () => {
 
     expect(res.valid).toBe(true)
     expect(res.errors).toEqual({})
-    expect(res.normalizedPhone).toBe('01077012721')
+    expect(res.normalizedPhone).toBe('01012345678')
     expect(res.normalizedEmail).toBe('office@example.com')
     expect(res.formattedName).toBe('[판교] 판교안심공인중개사사무소')
     expect(res.formattedName.length).toBeLessThanOrEqual(50)
@@ -107,5 +107,8 @@ describe('5 legal compliance disclosures regression guard', () => {
     expect(brokerPageSrc).not.toContain('특허 등록')
     expect(brokerPageSrc).not.toContain('특허 검증카드')
     expect(brokerFormSrc).not.toContain('특허 검증카드')
+    expect(brokerFormSrc).toContain('ipjuhae.official@gmail.com')
+    expect(brokerFormSrc).not.toMatch(/tel:010/)
+    expect(brokerPageSrc).not.toMatch(/tel:010/)
   })
 })

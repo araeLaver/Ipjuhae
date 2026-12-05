@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { CheckCircle2, Phone, ShieldCheck } from 'lucide-react'
+import { CheckCircle2, Mail, ShieldCheck } from 'lucide-react'
 import {
   BROKER_PILOT_REGIONS,
   validateBrokerPilotInput,
@@ -52,7 +52,7 @@ export function BrokerPilotForm() {
       if (!response.ok) {
         if (response.status === 409) {
           setServerError(
-            `${data.error || '이미 신청하신 연락처 또는 이메일입니다.'} 급하신 경우 대표 직통(010-7701-2721)으로 바로 연락 주시면 우선 안내해 드립니다.`
+            `${data.error || '이미 신청하신 연락처 또는 이메일입니다.'} 급하신 경우 공식 이메일(ipjuhae.official@gmail.com)로 연락 주시면 우선 안내해 드립니다.`
           )
         } else {
           setServerError(data.error || '신청 처리 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.')
@@ -93,11 +93,11 @@ export function BrokerPilotForm() {
             검증카드(특허 출원 중) 10초 먼저 체험하기 →
           </Link>
           <a
-            href="tel:01077012721"
+            href="mailto:ipjuhae.official@gmail.com"
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border bg-background px-4 py-2 text-sm font-semibold hover:bg-muted"
           >
-            <Phone className="h-4 w-4" />
-            직통 문의 010-7701-2721
+            <Mail className="h-4 w-4" />
+            이메일 문의 ipjuhae.official@gmail.com
           </a>
         </div>
       </div>
@@ -264,11 +264,13 @@ export function BrokerPilotForm() {
           {submitting ? '신청 접수 중...' : '첫 1건 무료 체험 신청하기'}
         </button>
         <p className="text-xs text-muted-foreground">
-          전화·문자 문의:{' '}
-          <a href="tel:01077012721" className="font-semibold text-foreground underline">
-            010-7701-2721
-          </a>{' '}
-          (대표 김다운 직통)
+          이메일 문의:{' '}
+          <a
+            href="mailto:ipjuhae.official@gmail.com"
+            className="font-semibold text-foreground underline"
+          >
+            ipjuhae.official@gmail.com
+          </a>
         </p>
       </div>
     </form>
