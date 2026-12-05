@@ -90,7 +90,7 @@ export function BrokerPilotForm() {
             href="/demo/trust-card"
             className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
           >
-            특허 검증카드 10초 먼저 체험하기 →
+            검증카드(특허 출원 중) 10초 먼저 체험하기 →
           </Link>
           <a
             href="tel:01077012721"

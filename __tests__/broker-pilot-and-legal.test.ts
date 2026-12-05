@@ -98,4 +98,14 @@ describe('5 legal compliance disclosures regression guard', () => {
     expect(consentSrc).toContain('개인신용평가')
     expect(consentSrc).toContain('주민등록번호')
   })
+
+  it('uses accurate patent-pending wording on /broker (Korean Patent Act Art. 224)', () => {
+    const brokerPageSrc = fs.readFileSync(path.join(root, 'app/broker/page.tsx'), 'utf8')
+    const brokerFormSrc = fs.readFileSync(path.join(root, 'components/broker/broker-pilot-form.tsx'), 'utf8')
+    expect(brokerPageSrc).toContain('특허 출원 중 · 제10-2026-0126389호')
+    expect(brokerPageSrc).not.toContain('특허 출원 완료')
+    expect(brokerPageSrc).not.toContain('특허 등록')
+    expect(brokerPageSrc).not.toContain('특허 검증카드')
+    expect(brokerFormSrc).not.toContain('특허 검증카드')
+  })
 })

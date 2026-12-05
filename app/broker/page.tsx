@@ -32,7 +32,7 @@ const PAIN_SOLUTIONS = [
     painTitle: '계약~잔금 권리변동 · 사후 분쟁 공방',
     painDesc:
       '계약 직후 임대인이 근저당을 추가하거나, 사후에 “확인·설명을 제대로 못 들었다”는 분쟁이 생길 때 입증 이력이 부족합니다.',
-    solTitle: '변조 불가 확인 이력 & 변동 시 즉시 차단(특허)',
+    solTitle: '변조 불가 확인 이력 & 변동 시 즉시 차단(특허 출원 중)',
     solDesc:
       '계약 직전 상태·근거·기준일을 1장의 검증카드로 기록하고, 근저당 등 근거 변동이 감지되면 기존 링크를 즉시 차단(403)하고 조건 재확인으로 롤백·통지합니다.',
   },
@@ -97,7 +97,7 @@ export default function BrokerPilotPage() {
                 성남권(분당·판교·수정·중원) 파일럿 파트너 모집
               </span>
               <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-blue-100">
-                특허 출원 완료 · 제10-2026-0126389호
+                특허 출원 중 · 제10-2026-0126389호
               </span>
             </div>
 
@@ -128,7 +128,7 @@ export default function BrokerPilotPage() {
                 href="/demo/trust-card"
                 className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold text-white hover:bg-white/20"
               >
-                비로그인 특허 검증카드 10초 체험
+                비로그인 검증카드(특허 출원 중) 10초 체험
               </Link>
               <Link
                 href="/check"
