@@ -34,7 +34,34 @@ export function remainingCandidateTasks(checked: readonly boolean[]) {
   return CANDIDATE_TASKS.filter((_, index) => checked[index] !== true)
 }
 export function candidateQuestionHref(id: typeof CANDIDATE_TASKS[number]['id']) { return `/community#ask=task-${id}` }
+
+const TOOL_QUESTION_DRAFTS: Record<string, { title: string; body: string }> = {
+  'renewal-5pct': {
+    title: '재계약 5% 상한 · 계약갱신청구권 관련 질문합니다',
+    body: '입주해 재계약 5% 상한 계산기를 확인한 뒤 궁금한 점을 남깁니다.\n\n현재 상황 (전세/월세 여부, 만기 남은 기간): [직접 적어주세요]\n임대인 요구 조건 또는 거절 사유: [직접 적어주세요]\n궁금한 점: [직접 적어주세요]\n\n주소·건물명·연락처·계약서 원본 등 개인정보는 적지 않겠습니다.',
+  },
+  'move-out': {
+    title: '퇴실 원상복구 · 수리비·청소비 정산 질문합니다',
+    body: '입주해 퇴실 원상복구 판정기를 확인한 뒤 의견을 구합니다.\n\n거주 기간 및 문제 항목 (벽지/장판/청소비 등): [직접 적어주세요]\n계약서 특약 내용 및 집주인 요구 금액: [직접 적어주세요]\n궁금한 점: [직접 적어주세요]\n\n주소·건물명·연락처·계약서 원본 등 개인정보는 적지 않겠습니다.',
+  },
+  'broker-fee': {
+    title: '부동산 복비(중개보수) · 영수증 관련 질문합니다',
+    body: '입주해 부동산 복비 계산기를 확인한 뒤 궁금한 점을 남깁니다.\n\n거래 유형 (전세/월세/오피스텔/매매) 및 대략 금액대: [직접 적어주세요]\n중개사무소 안내 금액 및 부가세 여부: [직접 적어주세요]\n궁금한 점: [직접 적어주세요]\n\n주소·중개사무소명·연락처 등 개인정보는 적지 않겠습니다.',
+  },
+  'rent-convert': {
+    title: '전월세 전환율 · 반전세 조건 협의 질문합니다',
+    body: '입주해 전월세 전환율 계산기를 확인한 뒤 조언을 구합니다.\n\n보증금·월세 제안 조건: [직접 적어주세요]\n고민되는 부분 (대출 금리 비교 / 협상 방법): [직접 적어주세요]\n\n주소·건물명·연락처 등 개인정보는 적지 않겠습니다.',
+  },
+}
+
 export function checkQuestionDraft(hash: string): { title: string; body: string } | null {
+  if (hash.startsWith('#ask=tool-')) {
+    const key = hash.replace(/^#ask=tool-/, '')
+    if (Object.prototype.hasOwnProperty.call(TOOL_QUESTION_DRAFTS, key)) {
+      return TOOL_QUESTION_DRAFTS[key]
+    }
+    return null
+  }
   const task = CANDIDATE_TASKS.find(item => hash === `#ask=task-${item.id}`)
   if (task) return {
     title: `${task.action.title} 방법을 질문합니다`,
