@@ -189,10 +189,40 @@ export default async function HomePage() {
               </p>
             </Link>
             <Link
+              href="/tools/renewal-5pct"
+              className="rounded-xl border bg-background p-4 transition-colors hover:border-primary/50 hover:bg-primary/5"
+            >
+              <span className="text-[11px] font-bold text-primary">재계약 필수</span>
+              <h2 className="mt-1 text-sm font-bold">재계약 5% 상한 · 갱신요구권</h2>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                전월세 5% 초과 여부와 통보 기간을 계산하고 집주인 카톡 초안을 바로 복사하세요.
+              </p>
+            </Link>
+            <Link
+              href="/tools/move-out"
+              className="rounded-xl border bg-background p-4 transition-colors hover:border-primary/50 hover:bg-primary/5"
+            >
+              <span className="text-[11px] font-bold text-primary">퇴실 분쟁</span>
+              <h2 className="mt-1 text-sm font-bold">원상복구 판정 · 수리비 감가상각</h2>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                벽지 변색·장판 눌림·청소비 등 15대 분쟁 부담 기준과 대응 카톡을 즉시 확인하세요.
+              </p>
+            </Link>
+            <Link
+              href="/tools/broker-fee"
+              className="rounded-xl border bg-background p-4 transition-colors hover:border-primary/50 hover:bg-primary/5"
+            >
+              <span className="text-[11px] font-bold text-primary">복비 · 환급</span>
+              <h2 className="mt-1 text-sm font-bold">부동산 복비 상한 · 월세 세액공제</h2>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                5천만 미만 ×70 경감 포함 법정 복비 상한과 연말정산 월세 환급액을 3초 만에 계산하세요.
+              </p>
+            </Link>
+            <Link
               href="/demo/trust-card"
               className="rounded-xl border bg-background p-4 transition-colors hover:border-primary/50 hover:bg-primary/5"
             >
-              <span className="text-[11px] font-bold text-primary">특허 10초 체험</span>
+              <span className="text-[11px] font-bold text-primary">특허 출원 중 10초 체험</span>
               <h2 className="mt-1 text-sm font-bold">Trust Card · 즉시 회수 데모</h2>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 로그인 없이 최소공개 검증카드 발급·즉시 회수·근저당 자동 롤백을 체험해 보세요.
