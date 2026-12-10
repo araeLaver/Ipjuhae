@@ -7,7 +7,7 @@
  * 빈 집주인 대시보드로 떨어뜨리지 않는다. (DOW-1197 C2)
  */
 
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -16,13 +16,21 @@ import {
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
+  Linking,
+  TextInput,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CompositeNavigationProp, useFocusEffect } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { RootStackParamList, MainTabParamList } from '../navigation/AppNavigator';
 import { useAuth } from '../contexts/AuthContext';
 import { ROLE_LABELS } from '../lib/roles';
+import {
+  MOBILE_FREE_TOOLS,
+  LEASE_EXPIRY_STORAGE_KEY,
+  computeLeaseExpiryStatus,
+} from '../lib/lease-tools';
 import * as api from '../services/api';
 import { DashboardStats } from '../types';
 
@@ -52,9 +60,65 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [savedExpiry, setSavedExpiry] = useState<string | null>(null);
+  const [expiryInput, setExpiryInput] = useState('');
+  const [editingExpiry, setEditingExpiry] = useState(false);
+  const [expiryError, setExpiryError] = useState<string | null>(null);
   const hasLoadedRef = useRef(false);
 
   const variant = homeVariantFor(user?.userType);
+
+  useEffect(() => {
+    let mounted = true;
+    AsyncStorage.getItem(LEASE_EXPIRY_STORAGE_KEY)
+      .then((stored) => {
+        if (!mounted || !stored) return;
+        if (computeLeaseExpiryStatus(stored)) {
+          setSavedExpiry(stored);
+          setExpiryInput(stored);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleSaveExpiry = useCallback(async () => {
+    const trimmed = expiryInput.trim();
+    const parsed = computeLeaseExpiryStatus(trimmed);
+    if (!parsed) {
+      setExpiryError('YYYY-MM-DD 형식으로 입력해 주세요 (예: 2027-08-31)');
+      return;
+    }
+    setExpiryError(null);
+    setSavedExpiry(parsed.expiryIso);
+    setExpiryInput(parsed.expiryIso);
+    setEditingExpiry(false);
+    try {
+      await AsyncStorage.setItem(LEASE_EXPIRY_STORAGE_KEY, parsed.expiryIso);
+    } catch {
+      // Ignore storage persistence failures in offline/restricted environments
+    }
+  }, [expiryInput]);
+
+  const handleClearExpiry = useCallback(async () => {
+    setSavedExpiry(null);
+    setExpiryInput('');
+    setEditingExpiry(false);
+    setExpiryError(null);
+    try {
+      await AsyncStorage.removeItem(LEASE_EXPIRY_STORAGE_KEY);
+    } catch {
+      // Ignore storage removal failures
+    }
+  }, []);
+
+  const openExternalTool = useCallback((url: string) => {
+    Promise.resolve(Linking.openURL(url)).catch(() => {});
+  }, []);
+
+  const leaseStatus = savedExpiry ? computeLeaseExpiryStatus(savedExpiry) : null;
 
   const loadData = useCallback(async () => {
     if (!hasLoadedRef.current) {
@@ -257,6 +321,111 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
         </View>
       </View>
 
+      {/* 내 전월세 만기일 D-Day · 갱신청구권 리마인더 */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>내 전월세 만기일 D-Day</Text>
+        <View style={styles.leaseCard}>
+          {leaseStatus && !editingExpiry ? (
+            <>
+              <View style={styles.leaseHeaderRow}>
+                <View
+                  style={[
+                    styles.leaseBadge,
+                    leaseStatus.phase === 'open_now'
+                      ? styles.leaseBadgeUrgent
+                      : styles.leaseBadgeDefault,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.leaseBadgeText,
+                      leaseStatus.phase === 'open_now'
+                        ? styles.leaseBadgeTextUrgent
+                        : styles.leaseBadgeTextDefault,
+                    ]}
+                  >
+                    {leaseStatus.badge}
+                  </Text>
+                </View>
+                <Text style={styles.leaseDateLabel}>만기 {leaseStatus.expiryIso}</Text>
+              </View>
+              <Text style={styles.leaseHeadline}>{leaseStatus.headline}</Text>
+              <Text style={styles.leaseDetail}>{leaseStatus.detail}</Text>
+              <View style={styles.leaseActionRow}>
+                <TouchableOpacity
+                  style={styles.leasePrimaryBtn}
+                  onPress={() =>
+                    openExternalTool('https://www.ipjuhae.com/tools/renewal-5pct?from=app_dday')
+                  }
+                >
+                  <Text style={styles.leasePrimaryBtnText}>재계약 5% 계산기 열기</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.leaseSecondaryBtn}
+                  onPress={() => setEditingExpiry(true)}
+                >
+                  <Text style={styles.leaseSecondaryBtnText}>변경</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.leaseSecondaryBtn}
+                  onPress={handleClearExpiry}
+                >
+                  <Text style={styles.leaseSecondaryBtnText}>삭제</Text>
+                </TouchableOpacity>
+              </View>
+            </>
+          ) : (
+            <>
+              <Text style={styles.leasePromptTitle}>
+                계약 만기일을 저장하면 6개월~2개월 전 갱신 통보 기한을 바로 계산합니다
+              </Text>
+              <Text style={styles.leasePromptSub}>
+                기기에만 안전하게 저장되며 서버로 전송되지 않습니다.
+              </Text>
+              <View style={styles.leaseInputRow}>
+                <TextInput
+                  style={styles.leaseInput}
+                  value={expiryInput}
+                  onChangeText={(text) => {
+                    setExpiryInput(text);
+                    if (expiryError) setExpiryError(null);
+                  }}
+                  placeholder="YYYY-MM-DD (예: 2027-08-31)"
+                  placeholderTextColor="#9A8F87"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+                <TouchableOpacity style={styles.leaseSaveBtn} onPress={handleSaveExpiry}>
+                  <Text style={styles.leaseSaveBtnText}>저장</Text>
+                </TouchableOpacity>
+              </View>
+              {expiryError && <Text style={styles.leaseErrorText}>{expiryError}</Text>}
+            </>
+          )}
+        </View>
+      </View>
+
+      {/* 무료 임대차 안전 도구 8종 허브 */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>무료 임대차 안전 도구 8종</Text>
+        <Text style={styles.sectionSubtitle}>
+          가입 없이 바로 쓰는 보증금·퇴실·재계약·복비 계산기와 특약 초안
+        </Text>
+        <View style={styles.toolsGrid}>
+          {MOBILE_FREE_TOOLS.map((tool) => (
+            <TouchableOpacity
+              key={tool.id}
+              style={styles.toolCard}
+              onPress={() => openExternalTool(tool.url)}
+            >
+              <Text style={styles.toolBadge}>{tool.badge}</Text>
+              <Text style={styles.toolTitle}>{tool.title}</Text>
+              <Text style={styles.toolSubtitle}>{tool.subtitle}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+
       <View style={styles.bottomPadding} />
     </ScrollView>
   );
@@ -353,7 +522,91 @@ const styles = StyleSheet.create({
   statNumber: { fontSize: 22, fontWeight: 'bold', color: '#262220' },
   statLabel: { fontSize: 11, color: '#6B625C', marginTop: 4 },
   section: { marginTop: 24, paddingHorizontal: 24 },
-  sectionTitle: { fontSize: 18, fontWeight: '600', color: '#262220', marginBottom: 16 },
+  sectionTitle: { fontSize: 18, fontWeight: '600', color: '#262220', marginBottom: 12 },
+  sectionSubtitle: { fontSize: 12, color: '#6B625C', marginBottom: 14, lineHeight: 18 },
+  leaseCard: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#E7DFD4',
+  },
+  leaseHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  leaseBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  leaseBadgeDefault: { backgroundColor: '#E3EFE9' },
+  leaseBadgeUrgent: { backgroundColor: '#FFE0CF' },
+  leaseBadgeText: { fontSize: 11, fontWeight: '700' },
+  leaseBadgeTextDefault: { color: '#18342E' },
+  leaseBadgeTextUrgent: { color: '#C2451F' },
+  leaseDateLabel: { fontSize: 12, color: '#6B625C', fontWeight: '500' },
+  leaseHeadline: { fontSize: 16, fontWeight: '700', color: '#262220' },
+  leaseDetail: { fontSize: 13, color: '#6B625C', marginTop: 6, lineHeight: 19 },
+  leaseActionRow: { flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' },
+  leasePrimaryBtn: {
+    backgroundColor: '#F0663F',
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 8,
+  },
+  leasePrimaryBtnText: { fontSize: 12, fontWeight: '700', color: '#fff' },
+  leaseSecondaryBtn: {
+    borderWidth: 1,
+    borderColor: '#D6CEC4',
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 8,
+    backgroundColor: '#FBF6EF',
+  },
+  leaseSecondaryBtnText: { fontSize: 12, fontWeight: '600', color: '#4A423C' },
+  leasePromptTitle: { fontSize: 14, fontWeight: '600', color: '#262220', lineHeight: 20 },
+  leasePromptSub: { fontSize: 12, color: '#9A8F87', marginTop: 4 },
+  leaseInputRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  leaseInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: '#D6CEC4',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 13,
+    color: '#262220',
+    backgroundColor: '#FBF6EF',
+  },
+  leaseSaveBtn: {
+    backgroundColor: '#18342E',
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  leaseSaveBtnText: { fontSize: 13, fontWeight: '700', color: '#fff' },
+  leaseErrorText: { fontSize: 12, color: '#C2451F', marginTop: 8 },
+  toolsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  toolCard: {
+    width: '48%',
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#E7DFD4',
+  },
+  toolBadge: { fontSize: 11, fontWeight: '700', color: '#C2451F', marginBottom: 4 },
+  toolTitle: { fontSize: 14, fontWeight: '700', color: '#262220' },
+  toolSubtitle: { fontSize: 11, color: '#6B625C', marginTop: 4, lineHeight: 16 },
   quickActions: { flexDirection: 'row', gap: 12 },
   actionButton: {
     flex: 1,

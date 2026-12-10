@@ -7,8 +7,8 @@
  * 사람에게 권하는 것이고, 이쪽은 처음 온 사람에게 "앱도 있다"를 알리는 자리다.
  * 그래서 문장이 짧고, 테스터 부탁은 뒤에 둔다.
  *
- * 12명 14일이라는 사정을 숨기지 않는다. "베타 참여"라고만 적으면
- * 눌러본 사람이 무엇을 해야 하는지 모른 채 빠져나간다.
+ * Google Play 프로덕션 승인 후 `NEXT_PUBLIC_PLAY_STORE_LIVE=true`로 전환하면
+ * 테스터 모집 안내가 정식 Google Play 다운로드 배너로 자동 교체된다.
  */
 
 import { useEffect } from 'react'
@@ -16,12 +16,74 @@ import Link from 'next/link'
 import { track } from '@/lib/analytics-client'
 import { getAttribution } from '@/lib/attribution'
 
-export function TesterBanner() {
+export const PLAY_STORE_URL =
+  'https://play.google.com/store/apps/details?id=com.ipjuhae.app'
+
+export function isPlayStoreLive(
+  envValue: string | undefined = process.env.NEXT_PUBLIC_PLAY_STORE_LIVE,
+): boolean {
+  return envValue === 'true'
+}
+
+export function TesterBanner({
+  playStoreLive = isPlayStoreLive(),
+}: {
+  playStoreLive?: boolean
+} = {}) {
   useEffect(() => {
     track('tester_invite_shown', {
       properties: { surface: 'home', ...getAttribution() },
     })
   }, [])
+
+  if (playStoreLive) {
+    return (
+      <aside className="rounded-2xl border border-primary/25 bg-primary/5 p-6 sm:p-8">
+        <h2 className="text-balance text-xl font-bold leading-snug">
+          입주해 Android 앱이 정식 출시되었습니다
+        </h2>
+
+        <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
+          보증금 점검, 퇴실 원상복구 판정, 재계약 5% 상한 계산, 내 전월세 만기일 D-Day
+          알림까지 Google Play에서 무료로 설치해 바로 쓰실 수 있습니다.
+        </p>
+
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+          <a
+            href={PLAY_STORE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() =>
+              track('install_guide_clicked', {
+                properties: { surface: 'home', ...getAttribution() },
+              })
+            }
+            className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-3 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            Google Play에서 무료 다운로드
+          </a>
+          <Link
+            href="/install?from=home_banner"
+            onClick={() =>
+              track('install_guide_clicked', {
+                properties: { surface: 'home', ...getAttribution() },
+              })
+            }
+            className="inline-flex items-center justify-center rounded-lg border bg-background px-5 py-3 text-sm font-semibold transition-colors hover:bg-muted/50"
+          >
+            아이폰 홈 화면 추가 안내
+          </Link>
+        </div>
+
+        <div className="mt-6 border-t border-primary/15 pt-5">
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            앱을 설치하지 않아도 보증금 점검과 무료 임대차 도구 8종은 웹에서 가입 없이
+            바로 이용할 수 있습니다.
+          </p>
+        </div>
+      </aside>
+    )
+  }
 
   return (
     <aside className="rounded-2xl border border-primary/25 bg-primary/5 p-6 sm:p-8">

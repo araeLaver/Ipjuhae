@@ -96,6 +96,13 @@ export const deleteAccount=(...a)=>globalThis.__mobileListQA.deleteAccount(...a)
   const imageService = join(dir, 'imageService.js')
   writeFileSync(imageService, `export const pickImage = async () => null; export const takePhoto = async () => null;
 export default { pickImage, takePhoto };`)
+  const asyncStorage = join(dir, 'asyncStorage.js')
+  writeFileSync(asyncStorage, `const store = new Map();
+export default {
+  getItem: async (k) => (store.has(k) ? store.get(k) : null),
+  setItem: async (k, v) => { store.set(k, String(v)); },
+  removeItem: async (k) => { store.delete(k); },
+};`)
 
   const plugin = {
     name: 'mobile-list-qa',
@@ -104,6 +111,7 @@ export default { pickImage, takePhoto };`)
       b.onResolve({ filter: /^react-native-safe-area-context$/ }, () => ({ path: safeArea }))
       b.onResolve({ filter: /^@react-navigation\/native$/ }, () => ({ path: navigation }))
       b.onResolve({ filter: /^expo-constants$/ }, () => ({ path: constants }))
+      b.onResolve({ filter: /^@react-native-async-storage\/async-storage$/ }, () => ({ path: asyncStorage }))
       b.onResolve({ filter: /^\.\.\/services\/api$/ }, () => ({ path: apiClient }))
       b.onResolve({ filter: /^\.\.\/contexts\/AuthContext$/ }, () => ({ path: auth }))
       b.onResolve({ filter: /^\.\.\/services\/imageService$/ }, () => ({ path: imageService }))
