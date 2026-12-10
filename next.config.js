@@ -66,7 +66,21 @@ const nextConfig = {
    * JS 없는 요청이 빈 화면을 받는다.
    */
   async redirects() {
-    return [{ source: '/home', destination: '/', permanent: true }]
+    return [
+      { source: '/home', destination: '/', permanent: true },
+      // 매물 목록은 `/properties`로 통합됐다.
+      //
+      // 여기에 둔 이유: 페이지 안에서 `redirect()`를 부르면 그 순간 이 세그먼트의
+      // `loading.tsx`(Suspense) 때문에 스트리밍이 먼저 시작돼 3xx 헤더를 못 보내고,
+      // `200 + <template data-dgst="NEXT_REDIRECT;...">`(soft redirect)가 나간다.
+      // 검색엔진은 그 200을 "중복 주소"로 센다. config 리다이렉트는 파일시스템
+      // 라우팅보다 먼저 돌아서 응답 코드가 실제 308로 나간다.
+      //
+      // `/listings/:id`는 여기 넣지 않았다. 리다이렉트가 파일보다 먼저 도는 탓에
+      // `/listings/:id`가 `/listings/new`(등록 폼)까지 삼킨다. 상세는 페이지에서
+      // `permanentRedirect()`로 넘긴다.
+      { source: '/listings', destination: '/properties', permanent: true },
+    ]
   },
 
   async headers() {
