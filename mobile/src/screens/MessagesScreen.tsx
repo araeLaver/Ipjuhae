@@ -15,17 +15,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { CompositeNavigationProp, useFocusEffect } from '@react-navigation/native';
-import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { RootStackParamList, MainTabParamList } from '../navigation/AppNavigator';
+import { useFocusEffect } from '@react-navigation/native';
+import { RootStackParamList } from '../navigation/AppNavigator';
 import * as api from '../services/api';
 import { ROLE_LABELS } from '../lib/roles';
 import { Conversation } from '../types';
 
-type MessagesScreenNavigationProp = CompositeNavigationProp<
-  BottomTabNavigationProp<MainTabParamList, 'Messages'>,
-  NativeStackNavigationProp<RootStackParamList>
->;
+type MessagesScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'Messages'>;
 
 interface Props {
   navigation: MessagesScreenNavigationProp;
