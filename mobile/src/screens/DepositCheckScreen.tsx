@@ -119,6 +119,9 @@ const DepositCheckScreen: React.FC<Props> = ({ navigation }) => {
   const [registryText, setRegistryText] = useState('');
   const [registryParsed, setRegistryParsed] = useState<RegistryParseResult | null>(null);
 
+  // 결과 화면 3-세그먼트 탭 (한 화면에 모든 정보를 쏟아내지 않고 깔끔하게 전환)
+  const [resultTab, setResultTab] = useState<'risk' | 'hug' | 'terms'>('risk');
+
   // HUG 보증보험 간편 판정 옵션
   const [hugBasis, setHugBasis] = useState<ValuationBasis>('market_price');
   const [hugRegion, setHugRegion] = useState<RegionType>('metro');
@@ -176,9 +179,27 @@ const DepositCheckScreen: React.FC<Props> = ({ navigation }) => {
     trackAnonymous('check_result_viewed', { level: result.level });
   }, [result]);
 
+  function handleInstantDemo() {
+    setPrice('30000');
+    setDeposit('22000');
+    setMortgage('8000');
+    setPrior('');
+    setSavedNotice(null);
+    setResultTab('risk');
+    setResult(
+      calculateDepositRisk({
+        marketPriceManwon: 30000,
+        depositManwon: 22000,
+        mortgageMaxManwon: 8000,
+        priorDepositsManwon: 0,
+      })
+    );
+  }
+
   function run() {
     if (!ready) return;
     setSavedNotice(null);
+    setResultTab('risk');
     setResult(calculateDepositRisk(input));
   }
 
@@ -282,11 +303,17 @@ const DepositCheckScreen: React.FC<Props> = ({ navigation }) => {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-        <Text style={styles.title}>보증금, 돌려받을 수 있는 집인가</Text>
-        <Text style={styles.lead}>
-          등기부와 시세에서 읽은 숫자를 넣으면 계산해 드립니다. 넣으신 숫자와 등기부 텍스트는 이
-          기기를 벗어나지 않습니다.
-        </Text>
+        <View style={styles.topHeaderRow}>
+          <View style={styles.flexOne}>
+            <Text style={styles.title}>보증금 안전 점검</Text>
+            <Text style={styles.lead}>
+              입력한 숫자와 등기부 텍스트는 기기 안에서만 계산됩니다.
+            </Text>
+          </View>
+          <TouchableOpacity style={styles.demoChip} onPress={handleInstantDemo}>
+            <Text style={styles.demoChipText}>예시 1초 체험</Text>
+          </TouchableOpacity>
+        </View>
 
         {/* 등기부 텍스트 10초 자동 채우기 */}
         <View style={styles.card}>
@@ -402,47 +429,113 @@ const DepositCheckScreen: React.FC<Props> = ({ navigation }) => {
 
         {result ? (
           <View style={styles.card}>
-            <View style={[styles.badge, { backgroundColor: LEVEL_STYLE[result.level].bg }]}>
-              <Text style={[styles.badgeText, { color: LEVEL_STYLE[result.level].fg }]}>
-                {LEVEL_STYLE[result.level].label}
-              </Text>
+            {/* 3-세그먼트 탭: 위험도 · HUG 126% · 필수 특약 */}
+            <View style={styles.segmentBar}>
+              <TouchableOpacity
+                style={[styles.segmentBtn, resultTab === 'risk' && styles.segmentBtnActive]}
+                onPress={() => setResultTab('risk')}
+              >
+                <Text style={[styles.segmentText, resultTab === 'risk' && styles.segmentTextActive]}>
+                  위험도 요약
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.segmentBtn, resultTab === 'hug' && styles.segmentBtnActive]}
+                onPress={() => setResultTab('hug')}
+              >
+                <Text style={[styles.segmentText, resultTab === 'hug' && styles.segmentTextActive]}>
+                  HUG 126%
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.segmentBtn, resultTab === 'terms' && styles.segmentBtnActive]}
+                onPress={() => setResultTab('terms')}
+              >
+                <Text style={[styles.segmentText, resultTab === 'terms' && styles.segmentTextActive]}>
+                  필수 특약
+                </Text>
+              </TouchableOpacity>
             </View>
 
-            <Text style={styles.headline}>{result.headline}</Text>
-            <Text style={styles.detail}>{result.detail}</Text>
+            {resultTab === 'risk' ? (
+              <>
+                <View style={[styles.badge, { backgroundColor: LEVEL_STYLE[result.level].bg }]}>
+                  <Text style={[styles.badgeText, { color: LEVEL_STYLE[result.level].fg }]}>
+                    {LEVEL_STYLE[result.level].label}
+                  </Text>
+                </View>
 
-            <View style={styles.numbers}>
-              <View style={styles.numberRow}>
-                <Text style={styles.numberLabel}>내 앞에 있는 돈</Text>
-                <Text style={styles.numberValue}>{manwon(result.seniorTotalManwon)}</Text>
-              </View>
-              <View style={styles.numberRow}>
-                <Text style={styles.numberLabel}>시세대로 팔릴 때</Text>
-                <Text
-                  style={[
-                    styles.numberValue,
-                    result.cushionManwon < 0 && styles.numberBad,
-                  ]}
-                >
-                  {cushionLabel(result.cushionManwon)}
-                </Text>
-              </View>
-              <View style={styles.numberRow}>
-                <Text style={styles.numberLabel}>경매로 넘어갈 때</Text>
-                <Text
-                  style={[
-                    styles.numberValue,
-                    result.auctionCushionManwon < 0 && styles.numberBad,
-                  ]}
-                >
-                  {cushionLabel(result.auctionCushionManwon)}
-                </Text>
-              </View>
-            </View>
+                <Text style={styles.headline}>{result.headline}</Text>
+                <Text style={styles.detail}>{result.detail}</Text>
 
-            {/* HUG 126% / 시세 90% 보증보험 간편 판정 */}
-            {hugResult ? (
-              <View style={styles.subPanel}>
+                <View style={styles.numbers}>
+                  <View style={styles.numberRow}>
+                    <Text style={styles.numberLabel}>내 앞에 있는 돈</Text>
+                    <Text style={styles.numberValue}>{manwon(result.seniorTotalManwon)}</Text>
+                  </View>
+                  <View style={styles.numberRow}>
+                    <Text style={styles.numberLabel}>시세대로 팔릴 때</Text>
+                    <Text
+                      style={[
+                        styles.numberValue,
+                        result.cushionManwon < 0 && styles.numberBad,
+                      ]}
+                    >
+                      {cushionLabel(result.cushionManwon)}
+                    </Text>
+                  </View>
+                  <View style={styles.numberRow}>
+                    <Text style={styles.numberLabel}>경매로 넘어갈 때</Text>
+                    <Text
+                      style={[
+                        styles.numberValue,
+                        result.auctionCushionManwon < 0 && styles.numberBad,
+                      ]}
+                    >
+                      {cushionLabel(result.auctionCushionManwon)}
+                    </Text>
+                  </View>
+                </View>
+
+                <Text style={styles.sectionTitle}>지금 하실 일</Text>
+                {result.actions.map((a, i) => (
+                  <View key={i} style={styles.actionRow}>
+                    <Text style={styles.actionNum}>{i + 1}</Text>
+                    <Text style={styles.actionText}>{a}</Text>
+                  </View>
+                ))}
+
+                <Text style={styles.sectionTitle}>함께 보면 좋은 글</Text>
+                {result.relatedGuides.map((g) => (
+                  <TouchableOpacity key={g} onPress={() => openGuide(g)} style={styles.guideRow}>
+                    <Text style={styles.guideText}>{g}</Text>
+                  </TouchableOpacity>
+                ))}
+
+                <View style={styles.subPanel}>
+                  <Text style={styles.subPanelTitle}>
+                    이 집 후보에 저장해 비교하기 ({candidates.length}/{MAX_SAVED_CANDIDATES})
+                  </Text>
+                  <View style={styles.saveCandidateRow}>
+                    <TextInput
+                      style={styles.candidateInput}
+                      value={candidateLabel}
+                      onChangeText={setCandidateLabel}
+                      placeholder="메모 (예: 역삼동 투룸 3층)"
+                      placeholderTextColor={colors.faint}
+                      maxLength={40}
+                    />
+                    <TouchableOpacity style={styles.saveCandidateBtn} onPress={handleSaveCandidate}>
+                      <Text style={styles.saveCandidateBtnText}>후보 저장</Text>
+                    </TouchableOpacity>
+                  </View>
+                  {savedNotice ? <Text style={styles.savedNotice}>{savedNotice}</Text> : null}
+                </View>
+              </>
+            ) : null}
+
+            {resultTab === 'hug' && hugResult ? (
+              <View style={styles.subPanelClean}>
                 <View style={styles.subPanelHeader}>
                   <Text style={styles.subPanelTitle}>HUG 전세보증보험 한도 판정</Text>
                   <View style={[styles.badge, { backgroundColor: HUG_STYLE[hugResult.verdict].bg }]}>
@@ -520,15 +613,13 @@ const DepositCheckScreen: React.FC<Props> = ({ navigation }) => {
               </View>
             ) : null}
 
-            {/* 이 집 맞춤 필수 특약 + 중개사 카톡 요청 문자 */}
-            {specialTerms ? (
-              <View style={styles.subPanel}>
+            {resultTab === 'terms' && specialTerms ? (
+              <View style={styles.subPanelClean}>
                 <Text style={styles.subPanelTitle}>
                   이 집 맞춤 필수 특약 ({specialTerms.items.length}개)
                 </Text>
                 <Text style={styles.hugMeta}>
-                  근저당·선순위 입력값에 맞춰 계약서에 꼭 넣어야 할 특약과 중개사 요청 문자를
-                  준비했습니다.
+                  근저당·선순위 입력값에 맞춰 계약서에 넣을 특약과 중개사 요청 문자를 준비했습니다.
                 </Text>
                 {specialTerms.items.slice(0, 4).map((item, idx) => (
                   <Text key={item.id} style={styles.termPreview}>
@@ -551,45 +642,6 @@ const DepositCheckScreen: React.FC<Props> = ({ navigation }) => {
                 </View>
               </View>
             ) : null}
-
-            <Text style={styles.sectionTitle}>지금 하실 일</Text>
-            {result.actions.map((a, i) => (
-              <View key={i} style={styles.actionRow}>
-                <Text style={styles.actionNum}>{i + 1}</Text>
-                <Text style={styles.actionText}>{a}</Text>
-              </View>
-            ))}
-
-            <Text style={styles.sectionTitle}>함께 보면 좋은 글</Text>
-            {result.relatedGuides.map((g) => (
-              <TouchableOpacity key={g} onPress={() => openGuide(g)} style={styles.guideRow}>
-                <Text style={styles.guideText}>{g}</Text>
-              </TouchableOpacity>
-            ))}
-
-            {/* 후보 집 비교함에 저장 */}
-            <View style={styles.subPanel}>
-              <Text style={styles.subPanelTitle}>
-                이 집 후보에 저장해 비교하기 ({candidates.length}/{MAX_SAVED_CANDIDATES})
-              </Text>
-              <Text style={styles.hugMeta}>
-                부동산에서 본 집을 최대 {MAX_SAVED_CANDIDATES}곳까지 기기에 저장해 안전도를 비교할 수 있습니다.
-              </Text>
-              <View style={styles.saveCandidateRow}>
-                <TextInput
-                  style={styles.candidateInput}
-                  value={candidateLabel}
-                  onChangeText={setCandidateLabel}
-                  placeholder="메모 (예: 역삼동 투룸 3층)"
-                  placeholderTextColor={colors.faint}
-                  maxLength={40}
-                />
-                <TouchableOpacity style={styles.saveCandidateBtn} onPress={handleSaveCandidate}>
-                  <Text style={styles.saveCandidateBtnText}>후보 저장</Text>
-                </TouchableOpacity>
-              </View>
-              {savedNotice ? <Text style={styles.savedNotice}>{savedNotice}</Text> : null}
-            </View>
 
             <TouchableOpacity onPress={reset} style={styles.reset}>
               <Text style={styles.resetText}>다시 넣기</Text>
@@ -647,13 +699,13 @@ const DepositCheckScreen: React.FC<Props> = ({ navigation }) => {
           </View>
         ) : null}
 
-        {/* 특허 신뢰센터 / 무료 가입 전환 브리지 (결과 확인 직후 노출) */}
+        {/* 신뢰센터 / 무료 가입 전환 브리지 (결과 확인 직후 노출) */}
         {result ? (
           <View style={styles.trustBridgeCard}>
-            <Text style={styles.trustBridgeKicker}>PATENT TRUST ENGINE · 입주해 신뢰센터</Text>
+            <Text style={styles.trustBridgeKicker}>특허 출원 중 (제10-2026-0126389호) · 입주해 신뢰센터</Text>
             <Text style={styles.trustBridgeTitle}>
               {isAuthenticated
-                ? '특허 Trust Card로 계약 전 신뢰를 안전하게 공유하세요'
+                ? '최소공개 Trust Card로 계약 전 신뢰를 안전하게 공유하세요'
                 : '무료 회원가입하면 Trust Card · 열람기록까지 바로 쓸 수 있어요'}
             </Text>
             <Text style={styles.trustBridgeBody}>
@@ -684,21 +736,57 @@ const DepositCheckScreen: React.FC<Props> = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1, backgroundColor: '#F6F7F9' },
   flexOne: { flex: 1 },
-  container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, paddingBottom: 48 },
+  container: { flex: 1, backgroundColor: '#F6F7F9' },
+  content: { padding: 18, paddingBottom: 48 },
 
-  title: { fontSize: 22, fontWeight: 'bold', color: colors.ink, lineHeight: 31 },
-  lead: { fontSize: 14, color: colors.muted, lineHeight: 22, marginTop: 8, marginBottom: 20 },
+  topHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginBottom: 16,
+  },
+  title: { fontSize: 22, fontWeight: '700', color: '#191F28', lineHeight: 30 },
+  lead: { fontSize: 13, color: '#6B7684', lineHeight: 20, marginTop: 4 },
+  demoChip: {
+    backgroundColor: '#FFF0EB',
+    borderWidth: 1,
+    borderColor: '#FAD3C6',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    marginTop: 2,
+  },
+  demoChipText: { fontSize: 12, fontWeight: '700', color: '#D94A22' },
+  segmentBar: {
+    flexDirection: 'row',
+    backgroundColor: '#F2F4F6',
+    borderRadius: 10,
+    padding: 3,
+    marginBottom: 16,
+  },
+  segmentBtn: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  segmentBtnActive: {
+    backgroundColor: '#FFFFFF',
+  },
+  segmentText: { fontSize: 13, fontWeight: '600', color: '#6B7684' },
+  segmentTextActive: { color: '#191F28', fontWeight: '700' },
+  subPanelClean: { marginTop: 4 },
 
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: '#EAECEF',
     padding: 18,
-    marginBottom: 16,
+    marginBottom: 14,
   },
 
   quickToggleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },

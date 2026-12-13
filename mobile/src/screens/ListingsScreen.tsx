@@ -15,16 +15,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { CompositeNavigationProp } from '@react-navigation/native';
-import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { RootStackParamList, MainTabParamList } from '../navigation/AppNavigator';
+import { RootStackParamList } from '../navigation/AppNavigator';
 import * as api from '../services/api';
 import { Listing } from '../types';
 
-type ListingsScreenNavigationProp = CompositeNavigationProp<
-  BottomTabNavigationProp<MainTabParamList, 'Listings'>,
-  NativeStackNavigationProp<RootStackParamList>
->;
+type ListingsScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'Listings'>;
 
 interface Props {
   navigation: ListingsScreenNavigationProp;

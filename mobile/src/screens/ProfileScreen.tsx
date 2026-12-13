@@ -158,10 +158,10 @@ const ProfileScreen: React.FC<Props> = ({ navigation }) => {
       {/* Verification Status (Tenant) */}
       {isTenant && verifications && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>인증 현황</Text>
-          <VerifItem label="재직 인증" done={verifications.employmentVerified} />
-          <VerifItem label="소득 인증" done={verifications.incomeVerified} />
-          <VerifItem label="신용 인증" done={verifications.creditVerified} />
+          <Text style={styles.sectionTitle}>확인 현황</Text>
+          <VerifItem label="재직 확인" done={verifications.employmentVerified} />
+          <VerifItem label="소득 확인" done={verifications.incomeVerified} />
+          <VerifItem label="추가 확인" done={verifications.creditVerified} />
           <TouchableOpacity
             style={styles.verifButton}
             onPress={() => navigation.navigate('Verification')}
@@ -173,17 +173,24 @@ const ProfileScreen: React.FC<Props> = ({ navigation }) => {
 
       {/* Menu */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>신뢰 · 설정</Text>
-        <MenuItem icon="🛡️" label="신뢰센터 · Trust Card · 열람기록" onPress={() => navigation.navigate('TrustCenter')} />
-        <MenuItem icon="🔔" label="알림 설정" onPress={() => navigation.navigate('NotificationSettings')} />
-        <MenuItem icon="⚙️" label="앱 설정" onPress={() => navigation.navigate('Settings')} />
+        <Text style={styles.sectionTitle}>활동 · 신뢰</Text>
+        <MenuItem label="신뢰센터 · Trust Card · 열람기록" onPress={() => navigation.navigate('TrustCenter')} />
+        <MenuItem label="계약 전 대화" onPress={() => navigation.navigate('ContractTalk')} />
+        <MenuItem label="메시지" onPress={() => navigation.navigate('Messages')} />
+        <MenuItem label="매물 검색" onPress={() => navigation.navigate('Listings')} />
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>설정</Text>
+        <MenuItem label="알림 설정" onPress={() => navigation.navigate('NotificationSettings')} />
+        <MenuItem label="앱 설정" onPress={() => navigation.navigate('Settings')} />
       </View>
 
       <View style={styles.logoutSection}>
         <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
           <Text style={styles.logoutText}>로그아웃</Text>
         </TouchableOpacity>
-        <Text style={styles.versionText}>입주해 v1.0.0</Text>
+        <Text style={styles.versionText}>입주해 v1.1.0</Text>
       </View>
 
       <View style={styles.bottomPadding} />
@@ -200,28 +207,26 @@ const VerifItem: React.FC<{ label: string; done: boolean }> = ({ label, done }) 
   </View>
 );
 
-const MenuItem: React.FC<{ icon: string; label: string; onPress: () => void }> = ({
-  icon,
+const MenuItem: React.FC<{ label: string; onPress: () => void }> = ({
   label,
   onPress,
 }) => (
   <TouchableOpacity style={styles.menuItem} onPress={onPress}>
-    <Text style={styles.menuIcon}>{icon}</Text>
     <Text style={styles.menuText}>{label}</Text>
     <Text style={styles.menuArrow}>›</Text>
   </TouchableOpacity>
 );
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FBF6EF' },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FBF6EF' },
+  container: { flex: 1, backgroundColor: '#F6F7F9' },
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F6F7F9' },
   header: {
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
     paddingTop: 60,
     paddingBottom: 24,
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#E7DFD4',
+    borderBottomColor: '#EAECEF',
   },
   profileImage: { width: 80, height: 80, borderRadius: 40 },
   profileImagePlaceholder: {
