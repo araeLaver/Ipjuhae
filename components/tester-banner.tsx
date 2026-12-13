@@ -22,7 +22,7 @@ export const PLAY_STORE_URL =
 export function isPlayStoreLive(
   envValue: string | undefined = process.env.NEXT_PUBLIC_PLAY_STORE_LIVE,
 ): boolean {
-  return envValue === 'true'
+  return envValue !== 'false'
 }
 
 export function TesterBanner({

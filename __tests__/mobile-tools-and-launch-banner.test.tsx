@@ -112,10 +112,10 @@ describe('computeLeaseExpiryStatus', () => {
 })
 
 describe('TesterBanner beta vs Play Store live toggle', () => {
-  it('defaults to beta mode unless NEXT_PUBLIC_PLAY_STORE_LIVE is strictly "true"', () => {
-    expect(isPlayStoreLive(undefined)).toBe(false)
-    expect(isPlayStoreLive('false')).toBe(false)
+  it('defaults to Play Store live mode unless NEXT_PUBLIC_PLAY_STORE_LIVE is explicitly "false"', () => {
+    expect(isPlayStoreLive(undefined)).toBe(true)
     expect(isPlayStoreLive('true')).toBe(true)
+    expect(isPlayStoreLive('false')).toBe(false)
   })
 
   it('renders beta tester banner when playStoreLive is false', () => {
