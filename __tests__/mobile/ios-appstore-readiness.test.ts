@@ -28,8 +28,18 @@ describe('iOS App Store readiness (mobile/app.json)', () => {
     expect(apiTypes.get('NSPrivacyAccessedAPICategoryFileTimestamp')).toContain('C617.1')
   })
 
-  it('includes descriptive Korean camera and photo library usage strings', () => {
+  it('includes descriptive Korean camera and photo library usage strings and disables unused microphone permission', () => {
     expect(appJson.expo.ios.infoPlist.NSCameraUsageDescription.length).toBeGreaterThanOrEqual(20)
     expect(appJson.expo.ios.infoPlist.NSPhotoLibraryUsageDescription.length).toBeGreaterThanOrEqual(20)
+    expect(appJson.expo.ios.infoPlist.NSMicrophoneUsageDescription).toBeUndefined()
+
+    const cameraPlugin = appJson.expo.plugins.find(
+      (p: unknown) => Array.isArray(p) && p[0] === 'expo-camera',
+    )
+    const pickerPlugin = appJson.expo.plugins.find(
+      (p: unknown) => Array.isArray(p) && p[0] === 'expo-image-picker',
+    )
+    expect(cameraPlugin?.[1]?.microphonePermission).toBe(false)
+    expect(pickerPlugin?.[1]?.microphonePermission).toBe(false)
   })
 })

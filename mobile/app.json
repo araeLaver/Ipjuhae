@@ -84,15 +84,16 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "서류 촬영을 위해 카메라 접근이 필요합니다.",
+          "cameraPermission": "임대차 확인 서류 촬영 및 프로필 이미지 등록을 위해 카메라 접근 권한이 필요합니다.",
+          "microphonePermission": false,
           "recordAudioAndroid": false
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "프로필 사진을 갤러리에서 선택합니다.",
-          "cameraPermission": "프로필 사진을 촬영합니다.",
+          "photosPermission": "임대차 확인 서류 및 프로필 이미지를 사진 보관함에서 선택하기 위해 앨범 접근 권한이 필요합니다.",
+          "cameraPermission": "임대차 확인 서류 촬영 및 프로필 이미지 등록을 위해 카메라 접근 권한이 필요합니다.",
           "microphonePermission": false
         }
       ],
