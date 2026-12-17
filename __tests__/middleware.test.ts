@@ -134,3 +134,52 @@ describe('OAuth 시작 rate limit 복구', () => {
     }
   })
 })
+
+/**
+ * 호스트 정규화 — Search Console "중복, 사용자가 선택한 표준이 없는 페이지".
+ *
+ * 같은 바이트를 서빙하는 호스트가 셋(www / apex / fly.dev)이라 canonical 태그만으로는
+ * 부족하다. apex는 www로 옮기고(308), fly.dev는 헬스체크가 걸려 있으므로 주소는 두고
+ * 로봇에게만 보이지 않게 한다.
+ */
+describe('호스트 정규화', () => {
+  it('apex 페이지 요청을 쿼리까지 살려 308로 www에 넘긴다', async () => {
+    const response = await middleware(
+      new NextRequest('https://ipjuhae.com/properties?region=seongnam')
+    )
+
+    expect(response.status).toBe(308)
+    expect(response.headers.get('location')).toBe(
+      'https://www.ipjuhae.com/properties?region=seongnam'
+    )
+    expect(response.headers.get('cache-control')).toBe('no-store')
+  })
+
+  it('www 요청은 그대로 통과시킨다 (루프 방지)', async () => {
+    const response = await middleware(new NextRequest('https://www.ipjuhae.com/properties'))
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('location')).toBeNull()
+  })
+
+  it('API 경로는 apex에서도 넘기지 않는다', async () => {
+    const response = await middleware(
+      new NextRequest('https://ipjuhae.com/api/properties', {
+        method: 'GET',
+        headers: { host: 'ipjuhae.com' },
+      })
+    )
+
+    expect(response.headers.get('location')).toBeNull()
+  })
+
+  it('fly.dev는 리다이렉트하지 않고 noindex 헤더만 붙인다', async () => {
+    const response = await middleware(
+      new NextRequest('https://ipjuhae-production.fly.dev/properties')
+    )
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('location')).toBeNull()
+    expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow')
+  })
+})
