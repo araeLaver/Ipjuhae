@@ -1,0 +1,4 @@
+# Orca: 새 worktree로 복사할 gitignore된 로컬 파일 (한 줄에 경로 하나, 글롭 불가)
+.env.local
+mobile/.env.local
+mobile/google-services.json
