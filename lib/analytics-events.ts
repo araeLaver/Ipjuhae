@@ -34,9 +34,29 @@ export const EVENT_NAMES = [
   'tester_invite_shown',
   'tester_invite_clicked',
   'install_guide_clicked',
+  // 무료 도구(/tools/*). 어느 도구인지는 아래 TOOL_KEYS 값으로만 남긴다.
+  'tool_result_viewed',
+  'tool_cta_clicked',
 ] as const
 
 export type EventName = (typeof EVENT_NAMES)[number]
+
+/** 도구 이벤트의 `tool` 속성에 저장할 수 있는 값 전부. 그 밖의 값은 서버에서 버린다. */
+export const TOOL_KEYS = [
+  'hug_check',
+  'special_terms',
+  'contract_day',
+  'rent_convert',
+  'broker_fee',
+  'move_out',
+  'renewal_5pct',
+] as const
+
+export type ToolKey = (typeof TOOL_KEYS)[number]
+
+export function isToolKey(value: unknown): value is ToolKey {
+  return typeof value === 'string' && (TOOL_KEYS as readonly string[]).includes(value)
+}
 
 export function isEventName(value: unknown): value is EventName {
   return typeof value === 'string' && (EVENT_NAMES as readonly string[]).includes(value)
@@ -65,6 +85,8 @@ export const ANONYMOUS_ONLY_EVENTS = [
   'tester_invite_shown',
   'tester_invite_clicked',
   'install_guide_clicked',
+  'tool_result_viewed',
+  'tool_cta_clicked',
 ] as const satisfies readonly EventName[]
 
 export function isAnonymousOnlyEvent(event: string): boolean {
@@ -79,8 +101,11 @@ export function isAnonymousOnlyEvent(event: string): boolean {
  * 전제도 개인정보처리방침에 적은 문장도 지켜지지 않는다.
  *
  * 경로 자체를 여기 등록해 두고 서버가 판정한다. 하위 경로(`/check/xxx`)도 포함한다.
+ *
+ * `/tools/*`의 page_view는 전부 `/tools` 하나로 합쳐진다. 도구별 구분은
+ * `tool_result_viewed` / `tool_cta_clicked`의 `tool` 값으로 한다.
  */
-export const ANONYMOUS_PATHS = ['/check','/contract-talk'] as const
+export const ANONYMOUS_PATHS = ['/check', '/contract-talk', '/tools'] as const
 
 /**
  * 주어진 경로가 익명 경로면 그 **정규화된 경로**를 돌려준다. 아니면 null.
@@ -116,6 +141,14 @@ export function resolveAnonymousProperties(
     if (event === 'check_next_action_clicked' && properties && typeof properties === 'object') {
       const action = (properties as Record<string, unknown>).action
       if (action === 'ask' || action === 'contract_talk' || action === 'guide') clean.action = action
+    }
+    if (event === 'tool_result_viewed' || event === 'tool_cta_clicked') {
+      // `tool`은 공용 허용 키에 넣지 않는다. 넣으면 자유 문자열로 저장된다.
+      const tool =
+        properties && typeof properties === 'object'
+          ? (properties as Record<string, unknown>).tool
+          : undefined
+      if (isToolKey(tool)) clean.tool = tool
     }
     return clean
   }

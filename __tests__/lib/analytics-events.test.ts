@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ANONYMOUS_ONLY_EVENTS,
   EVENT_NAMES,
+  TOOL_KEYS,
   anonymousPathOf,
   isAnonymousOnlyEvent,
   isEventName,
@@ -67,6 +68,8 @@ describe('익명 전용 이벤트 판정', () => {
         'install_guide_clicked',
         'tester_invite_clicked',
         'tester_invite_shown',
+        'tool_result_viewed',
+        'tool_cta_clicked',
       ].sort()
     )
   })
@@ -215,6 +218,40 @@ describe('resolveAnonymousProperties — 익명 판정 단일 출처', () => {
     expect(resolveAnonymousProperties('page_view', { path: '/' })).toBeNull()
     expect(resolveAnonymousProperties('page_view', { path: '/matches' })).toBeNull()
     expect(resolveAnonymousProperties('page_view', {})).toBeNull()
+  })
+
+  it('/tools 하위 page_view는 /tools 하나로 합쳐 익명 처리하고 유입 태그는 남긴다', () => {
+    expect(
+      resolveAnonymousProperties('page_view', {
+        path: '/tools/hug-check?deposit=30000',
+        utm_source: 'threads',
+        user_id: 'u-1',
+      })
+    ).toEqual({ path: '/tools', utm_source: 'threads' })
+    expect(resolveAnonymousProperties('page_view', { path: '/toolsmith' })).toBeNull()
+  })
+
+  it.each(['tool_result_viewed', 'tool_cta_clicked'] as const)(
+    '%s의 tool은 허용 목록에 있는 값만 남는다',
+    (event) => {
+      for (const tool of TOOL_KEYS) {
+        expect(resolveAnonymousProperties(event, { surface: 'web', tool })).toEqual({
+          surface: 'web',
+          tool,
+        })
+      }
+      for (const tool of ['30000', 30000, 'hug-check', 'HUG_CHECK', ['hug_check'], null]) {
+        expect(resolveAnonymousProperties(event, { surface: 'web', tool })).toEqual({
+          surface: 'web',
+        })
+      }
+      // null을 돌려주면 라우트가 로그인 조회로 넘어간다. 속성이 없어도 익명이어야 한다.
+      expect(resolveAnonymousProperties(event, undefined)).toEqual({})
+    }
+  )
+
+  it('다른 이벤트에는 tool이 실리지 않는다', () => {
+    expect(resolveAnonymousProperties('check_result_viewed', { tool: 'hug_check' })).toEqual({})
   })
 
   it('익명 대상이 아닌 이벤트는 null', () => {

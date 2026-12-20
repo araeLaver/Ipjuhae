@@ -12,6 +12,7 @@ import {
   type ResponsibilityVerdict,
 } from '@/lib/move-out'
 import { AskCommunityCta } from '@/components/tools/ask-community-cta'
+import { useToolTracking } from '@/hooks/use-tool-tracking'
 
 const VERDICT_BADGE: Record<
   ResponsibilityVerdict,
@@ -43,8 +44,10 @@ export function MoveOutCalculator() {
   const [claimManwon, setClaimManwon] = useState('50')
   const [msgKind, setMsgKind] = useState<MoveOutMessageKind>('reject_normal_wear')
   const [copied, setCopied] = useState(false)
+  const { markUsed, trackCta } = useToolTracking('move_out', selectedIds.length > 0)
 
   const toggleItem = (id: string) => {
+    markUsed()
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     )
@@ -66,6 +69,7 @@ export function MoveOutCalculator() {
   )
 
   const handleCopy = async () => {
+    markUsed()
     try {
       await navigator.clipboard.writeText(draftMessage)
       setCopied(true)
@@ -90,7 +94,10 @@ export function MoveOutCalculator() {
       </header>
 
       {/* Basic Inputs */}
-      <section className="grid gap-4 sm:grid-cols-2 rounded-2xl border bg-card p-5">
+      <section
+        onChange={markUsed}
+        className="grid gap-4 sm:grid-cols-2 rounded-2xl border bg-card p-5"
+      >
         <label className="space-y-1.5 text-xs font-semibold">
           <span>거주 기간 (년) — 감가상각(잔존가치) 계산 기준</span>
           <input
@@ -242,7 +249,10 @@ export function MoveOutCalculator() {
               <button
                 key={k}
                 type="button"
-                onClick={() => setMsgKind(k)}
+                onClick={() => {
+                  setMsgKind(k)
+                  markUsed()
+                }}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition-colors ${
                   msgKind === k
                     ? 'bg-primary text-primary-foreground border-primary'
@@ -271,6 +281,7 @@ export function MoveOutCalculator() {
 
       <AskCommunityCta
         toolKey="move-out"
+        onAction={trackCta}
         heading="퇴실 수리비나 청소비 공제가 정당한지 헷갈리나요?"
         description="사진·주소 없이 상황만 익명으로 올리고 다른 세입자·집주인 의견을 들어보세요."
       />
