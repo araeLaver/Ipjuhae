@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PageContainer } from '@/components/layout/page-container'
-import { Building, Loader2, Plus, X, Save, ArrowLeft } from 'lucide-react'
+import { Bell, Building, Loader2, Plus, X, Save, ArrowLeft } from 'lucide-react'
 import { LandlordProfile } from '@/types/database'
 import { toast } from 'sonner'
 import Link from 'next/link'
@@ -255,6 +255,14 @@ export default function LandlordProfilePage() {
             <p>가입일: {profile?.created_at ? new Date(profile.created_at).toLocaleDateString('ko-KR') : '-'}</p>
           </CardContent>
         </Card>
+
+        <Link href="/settings/notifications" className="block">
+          <Button variant="outline" className="w-full justify-start">
+            <Bell className="h-4 w-4 mr-2" />
+            알림 설정
+            <span className="ml-auto text-sm text-muted-foreground">이메일 수신 선택</span>
+          </Button>
+        </Link>
       </div>
     </PageContainer>
   )

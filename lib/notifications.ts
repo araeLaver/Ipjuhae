@@ -7,6 +7,7 @@ import { query, queryOne } from './db'
 import { sendEmail } from './email'
 import { logger } from './logger'
 import { buildUrl, getBaseUrl } from '@/lib/base-url'
+import { escapeHtml } from './sanitize'
 
 export type NotificationType =
   | 'new_message'
@@ -50,21 +51,30 @@ async function isEmailEnabled(userId: string, type: NotificationType): Promise<b
 }
 
 /**
+ * 이메일 제목·텍스트 본문용: 줄바꿈을 공백 하나로 바꾼다.
+ * HTML이 아니므로 이스케이프하지 않는다 (하면 `&amp;` 같은 글자가 그대로 보인다).
+ */
+function toSingleLine(value: string): string {
+  return value.replace(/\s*[\r\n]+\s*/g, ' ').trim()
+}
+
+/**
  * 알림 이메일 HTML 생성
+ * 이름·메시지 등 사용자가 쓴 값이 들어오므로, 넣는 값은 모두 여기서 이스케이프한다.
  */
 function buildNotificationEmailHtml(title: string, body: string, link?: string): string {
-  const baseUrl = getBaseUrl()
-  const fullLink = link ? buildUrl(link) : baseUrl
+  const fullLink = escapeHtml(link ? buildUrl(link) : getBaseUrl())
+  const settingsLink = escapeHtml(buildUrl('/settings/notifications'))
   return `
     <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-      <h2 style="color: #2563eb;">${title}</h2>
-      <p>${body}</p>
+      <h2 style="color: #2563eb;">${escapeHtml(title)}</h2>
+      <p>${escapeHtml(body)}</p>
       <a href="${fullLink}"
          style="display: inline-block; background: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; margin-top: 16px;">
         확인하기
       </a>
       <p style="margin-top: 24px; color: #999; font-size: 12px;">
-        이메일 수신을 원치 않으시면 <a href="${baseUrl}/settings/notifications">알림 설정</a>에서 변경할 수 있습니다.
+        이메일 수신을 원치 않으시면 <a href="${settingsLink}">알림 설정</a>에서 변경할 수 있습니다.
       </p>
     </div>
   `
@@ -92,9 +102,9 @@ export async function createNotification(input: CreateNotificationInput): Promis
       if (user?.email) {
         await sendEmail({
           to: user.email,
-          subject: `[입주해] ${title}`,
+          subject: `[입주해] ${toSingleLine(title)}`,
           html: buildNotificationEmailHtml(title, body, link),
-          text: `${title}\n\n${body}`,
+          text: `${toSingleLine(title)}\n\n${toSingleLine(body)}`,
         })
       }
     }
