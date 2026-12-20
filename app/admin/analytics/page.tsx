@@ -1,5 +1,6 @@
 import { logger } from '@/lib/logger'
 import { query } from '@/lib/db'
+import { TOOL_KEYS, type ToolKey } from '@/lib/analytics-events'
 
 export const dynamic = 'force-dynamic'
 
@@ -34,6 +35,41 @@ async function getTesterFunnel(): Promise<FunnelRow[]> {
   } catch (err) {
     logger.error('[admin/analytics] failed to query tester funnel', { error: err })
     return []
+  }
+}
+
+const TOOL_LABELS: Record<ToolKey, string> = {
+  hug_check: 'HUG 126% 계산기',
+  special_terms: '특약 생성기',
+  contract_day: '계약 당일 체크시트',
+  rent_convert: '전월세 전환 계산기',
+  broker_fee: '복비 계산기',
+  move_out: '퇴실 원상복구 판정기',
+  renewal_5pct: '재계약 5% 계산기',
+}
+
+interface ToolRow {
+  tool: string | null
+  results: string
+  clicks: string
+}
+
+/** 조회 실패는 null. 0건과 구분해서 보여준다. */
+async function getToolStats(): Promise<ToolRow[] | null> {
+  try {
+    return await query<ToolRow>(`
+      SELECT
+        properties->>'tool' AS tool,
+        COUNT(*) FILTER (WHERE event_name = 'tool_result_viewed')::text AS results,
+        COUNT(*) FILTER (WHERE event_name = 'tool_cta_clicked')::text AS clicks
+      FROM analytics_events
+      WHERE event_name IN ('tool_result_viewed', 'tool_cta_clicked')
+        AND created_at >= NOW() - INTERVAL '30 days'
+      GROUP BY 1
+    `)
+  } catch (err) {
+    logger.error('[admin/analytics] failed to query tool stats', { error: err })
+    return null
   }
 }
 
@@ -79,7 +115,11 @@ export default async function AdminAnalyticsPage() {
       AND properties->>'surface' = 'web' AND created_at >= NOW() - INTERVAL '30 days'
     GROUP BY 1 ORDER BY 1 DESC
   `).catch((error) => { logger.error('Activation metrics unavailable', { error }); return null })
-  const [events, funnel] = await Promise.all([getEventStats(), getTesterFunnel()])
+  const [events, funnel, toolStats] = await Promise.all([
+    getEventStats(),
+    getTesterFunnel(),
+    getToolStats(),
+  ])
 
   return (
     <div>
@@ -141,6 +181,45 @@ export default async function AdminAnalyticsPage() {
             </table>
           )}
         </div>
+      </section>
+
+      <section className="mb-8">
+        <h2 className="text-lg font-bold text-gray-900 mb-1">무료 도구별 이용 (최근 30일)</h2>
+        <p className="text-sm text-gray-500 mb-3">
+          익명 횟수이며 사용자 수가 아닙니다. 결과 조회는 도구를 조작한 뒤 화면당 한 번만 셉니다.
+          조작 없이 누른 다음 행동도 세므로 두 숫자로 전환율을 계산하지 마세요.
+        </p>
+        {toolStats === null ? (
+          <p role="alert">도구 집계를 불러오지 못했습니다. 잠시 후 다시 확인하세요.</p>
+        ) : (
+          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50 border-b border-gray-200">
+                <tr>
+                  <th className="text-left px-5 py-3 font-semibold text-gray-600">도구</th>
+                  <th className="text-right px-5 py-3 font-semibold text-gray-600">결과 조회</th>
+                  <th className="text-right px-5 py-3 font-semibold text-gray-600">다음 행동 클릭</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {TOOL_KEYS.map((tool) => {
+                  const row = toolStats.find((r) => r.tool === tool)
+                  return (
+                    <tr key={tool} className="hover:bg-muted/50 transition-colors">
+                      <td className="px-5 py-3 text-gray-800">{TOOL_LABELS[tool]}</td>
+                      <td className="px-5 py-3 text-right tabular-nums text-gray-800">
+                        {parseInt(row?.results ?? '0', 10).toLocaleString('ko-KR')}
+                      </td>
+                      <td className="px-5 py-3 text-right tabular-nums text-gray-800">
+                        {parseInt(row?.clicks ?? '0', 10).toLocaleString('ko-KR')}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       <h2 className="text-lg font-bold text-gray-900 mb-3">전체 이벤트 누적</h2>

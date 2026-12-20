@@ -11,12 +11,14 @@ import {
   summarizeChecklistProgress,
 } from '@/lib/contract-day'
 import { RegistryAlertCta } from '@/components/tools/registry-alert-cta'
+import { useToolTracking } from '@/hooks/use-tool-tracking'
 
 const STORAGE_KEY = 'ipjuhae_contract_day_checked_v1'
 
 export function ContractDayChecklist() {
   const [checkedIds, setCheckedIds] = useState<string[]>([])
   const [notice, setNotice] = useState('')
+  const { markUsed, trackCta } = useToolTracking('contract_day', true)
 
   useEffect(() => {
     try {
@@ -36,6 +38,7 @@ export function ContractDayChecklist() {
   const progress = useMemo(() => summarizeChecklistProgress(checkedSet), [checkedSet])
 
   function toggle(id: string) {
+    markUsed()
     setCheckedIds((prev) => {
       const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
       try {
@@ -59,6 +62,7 @@ export function ContractDayChecklist() {
   }
 
   async function copySummary() {
+    markUsed()
     const text = buildChecklistSummaryText(checkedSet)
     try {
       await navigator.clipboard.writeText(text)
@@ -98,7 +102,15 @@ export function ContractDayChecklist() {
             <Button type="button" size="sm" onClick={() => void copySummary()}>
               요약 복사
             </Button>
-            <Button type="button" size="sm" variant="outline" onClick={() => window.print()}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                markUsed()
+                window.print()
+              }}
+            >
               1장 인쇄 / PDF
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={resetAll}>
@@ -182,18 +194,21 @@ export function ContractDayChecklist() {
       <div className="flex flex-wrap gap-3 text-sm print:hidden">
         <Link
           href="/check"
+          onClick={trackCta}
           className="rounded-md bg-primary px-4 py-2.5 font-semibold text-primary-foreground"
         >
           보증금·등기부 10초 안전 진단 →
         </Link>
         <Link
           href="/tools/special-terms"
+          onClick={trackCta}
           className="rounded-md border px-4 py-2.5 font-semibold text-primary"
         >
           필수 특약 · 중개사 문자 생성 →
         </Link>
         <Link
           href="/demo/trust-card"
+          onClick={trackCta}
           className="rounded-md border px-4 py-2.5 font-semibold text-primary"
         >
           특허 Trust Card 10초 체험 →

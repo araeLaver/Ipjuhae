@@ -14,6 +14,7 @@ import {
 } from '@/lib/hug-check'
 import { manwon } from '@/lib/deposit-risk'
 import { RegistryAlertCta } from '@/components/tools/registry-alert-cta'
+import { useToolTracking } from '@/hooks/use-tool-tracking'
 
 const VERDICT_BADGE: Record<HugCheckResult['verdict'], { label: string; className: string }> = {
   likely: { label: '한도 안쪽 (가입 가능성 높음)', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
@@ -28,11 +29,13 @@ export function HugCheckCalculator() {
   const [deposit, setDeposit] = useState('')
   const [seniorDebt, setSeniorDebt] = useState('')
   const [result, setResult] = useState<HugCheckResult | null>(null)
+  const { markUsed, trackCta } = useToolTracking('hug_check', result !== null)
 
   const ready = Number(basePrice) > 0 && Number(deposit) > 0
 
   function handleRun() {
     if (!ready) return
+    markUsed()
     setResult(
       calculateHugEligibility({
         basis,
@@ -246,12 +249,14 @@ export function HugCheckCalculator() {
           <div className="flex flex-wrap gap-3 border-t pt-4 text-sm">
             <Link
               href="/tools/special-terms"
+              onClick={trackCta}
               className="rounded-md bg-primary px-4 py-2.5 font-semibold text-primary-foreground"
             >
               보증보험 특약 바로 생성하기
             </Link>
             <Link
               href="/check"
+              onClick={trackCta}
               className="rounded-md border px-4 py-2.5 font-semibold text-primary"
             >
               경매 위험·후보 집 비교하러 가기

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { RegistryAlertCta } from '@/components/tools/registry-alert-cta'
+import { useToolTracking } from '@/hooks/use-tool-tracking'
 import {
   DEFAULT_LEGAL_CAP_RATE,
   DEFAULT_LOAN_RATE,
@@ -86,7 +87,13 @@ export function RentConvertCalculator() {
     m2j.equivalentJeonseManwon,
   ])
 
+  const { markUsed, trackCta } = useToolTracking(
+    'rent_convert',
+    mode === 'jeonse_to_monthly' ? j2m.monthlyRentManwon > 0 : m2j.equivalentJeonseManwon > 0
+  )
+
   async function handleCopyNegotiation() {
+    markUsed()
     try {
       await navigator.clipboard.writeText(negotiationText)
       setCopied(true)
@@ -98,6 +105,7 @@ export function RentConvertCalculator() {
 
   function applyPreset(preset: 'j300_to_100' | 'j200_to_50' | 'm50_80') {
     setCopied(false)
+    markUsed()
     if (preset === 'j300_to_100') {
       setMode('jeonse_to_monthly')
       setJeonseStr('30000')
@@ -138,7 +146,10 @@ export function RentConvertCalculator() {
           type="button"
           size="sm"
           variant={mode === 'jeonse_to_monthly' ? 'default' : 'outline'}
-          onClick={() => setMode('jeonse_to_monthly')}
+          onClick={() => {
+            setMode('jeonse_to_monthly')
+            markUsed()
+          }}
         >
           전세 → 반전세 · 월세 전환
         </Button>
@@ -146,7 +157,10 @@ export function RentConvertCalculator() {
           type="button"
           size="sm"
           variant={mode === 'monthly_to_jeonse' ? 'default' : 'outline'}
-          onClick={() => setMode('monthly_to_jeonse')}
+          onClick={() => {
+            setMode('monthly_to_jeonse')
+            markUsed()
+          }}
         >
           월세 → 전세 환산
         </Button>
@@ -177,7 +191,7 @@ export function RentConvertCalculator() {
         </button>
       </div>
 
-      <Card className="space-y-4 p-5 sm:p-6">
+      <Card onChange={markUsed} className="space-y-4 p-5 sm:p-6">
         {mode === 'jeonse_to_monthly' ? (
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block space-y-1.5">
@@ -405,18 +419,21 @@ export function RentConvertCalculator() {
       <div className="flex flex-wrap gap-3 text-sm">
         <Link
           href="/check"
+          onClick={trackCta}
           className="rounded-md bg-primary px-4 py-2.5 font-semibold text-primary-foreground"
         >
           이 보증금 깡통전세 위험 10초 진단 →
         </Link>
         <Link
           href="/tools/hug-check"
+          onClick={trackCta}
           className="rounded-md border px-4 py-2.5 font-semibold text-primary"
         >
           HUG 126% 보증보험 한도 확인
         </Link>
         <Link
           href="/tools/contract-day"
+          onClick={trackCta}
           className="rounded-md border px-4 py-2.5 font-semibold text-primary"
         >
           계약 당일 체크시트
