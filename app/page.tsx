@@ -12,6 +12,7 @@ import { getHomeContent } from '@/lib/home-content'
 import { POLICIES } from '@/lib/policies'
 import { PolicyNews } from '@/components/policy-news'
 import { HOME_TITLE } from '@/lib/site-metadata'
+import { ApexBackupNotice } from '@/components/apex-backup-notice'
 import { HomeReturnLinks } from '@/components/home-return-links'
 import { ShareCheck } from '@/components/share-check'
 import { TesterBanner } from '@/components/tester-banner'
@@ -135,6 +136,7 @@ export default async function HomePage() {
                 </Link>
               ))}
             </nav>
+            <ApexBackupNotice />
             <HomeReturnLinks />
           </div>
         </section>

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Header } from '@/components/layout/header'
+import { ApexBackupNotice } from '@/components/apex-backup-notice'
 import { ContractDayChecklist } from '@/components/tools/contract-day-checklist'
 import { CONTRACT_DAY_JSONLD } from '@/lib/seo-jsonld'
 
@@ -27,6 +28,7 @@ export default function ContractDayPage() {
       />
       <Header />
       <main className="px-4 py-10 sm:py-14">
+        <ApexBackupNotice />
         <ContractDayChecklist />
       </main>
     </div>
