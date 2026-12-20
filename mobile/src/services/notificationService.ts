@@ -3,7 +3,13 @@ import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { Linking, Platform } from 'react-native';
 import { apiClient } from './apiClient';
-import { PUSH_PENDING_REVOKE_KEY, PUSH_PREFERENCE_KEY, PUSH_TOKEN_KEY } from './storageKeys';
+import { buildLeaseReminders, LEASE_REMINDER_IDS } from '../lib/lease-reminders';
+import {
+  LEASE_REMINDER_PREFERENCE_KEY,
+  PUSH_PENDING_REVOKE_KEY,
+  PUSH_PREFERENCE_KEY,
+  PUSH_TOKEN_KEY,
+} from './storageKeys';
 
 export type PushPermissionStatus = 'granted' | 'denied' | 'undetermined';
 
@@ -228,6 +234,130 @@ export async function disableNotifications(): Promise<PushState> {
     tokenRegistered: false,
     error,
   };
+}
+
+/**
+ * 만기일 알림 — 기기 안에서만 예약하고 서버를 호출하지 않는다.
+ *
+ * 푸시 알림(`PUSH_PREFERENCE_KEY`)과는 별개다. OS 권한은 함께 쓰지만 켜고 끄는 것은
+ * 서로 영향을 주지 않는다. 로그아웃의 `disableNotifications()`도 예약을 건드리지 않는다.
+ */
+export interface LeaseReminderState {
+  enabled: boolean;
+  permission: PushPermissionStatus;
+  /** 켜려 했거나 켜 두었는데 OS 권한이 없어 꺼졌다. 화면은 기기 설정으로 안내한다. */
+  blocked: boolean;
+  error: string | null;
+}
+
+const LEASE_REMINDER_SCHEDULE_ERROR = '알림을 예약하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+
+// 토글, 만기일 변경, 앱 복귀가 겹쳐도 취소와 예약이 섞이지 않도록 하나씩 처리한다.
+let leaseReminderQueue: Promise<unknown> = Promise.resolve();
+
+function runLeaseReminderTask<T>(task: () => Promise<T>): Promise<T> {
+  const result = leaseReminderQueue.then(task);
+  leaseReminderQueue = result.catch(() => undefined);
+  return result;
+}
+
+/** 이 기능이 예약한 알림만 취소한다. 예약이 없는 식별자는 OS가 무시한다. */
+async function cancelLeaseReminders(): Promise<void> {
+  for (const id of LEASE_REMINDER_IDS) {
+    await Notifications.cancelScheduledNotificationAsync(id);
+  }
+}
+
+async function replaceLeaseReminders(expiryIso: string | null): Promise<void> {
+  await cancelLeaseReminders();
+  if (!expiryIso) return;
+  for (const { id, title, body, fireAt } of buildLeaseReminders(expiryIso)) {
+    await Notifications.scheduleNotificationAsync({
+      identifier: id,
+      content: { title, body },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: fireAt,
+        channelId: 'default',
+      },
+    });
+  }
+}
+
+/** 토글을 켤 때만 부른다. 권한 팝업을 띄우는 유일한 만기일 알림 경로다. */
+export function enableLeaseReminders(expiryIso: string): Promise<LeaseReminderState> {
+  return runLeaseReminderTask(async () => {
+    let permission: PushPermissionStatus = 'undetermined';
+    try {
+      await configureAndroidChannel();
+      let permissions = await Notifications.getPermissionsAsync();
+      if (permissions.status !== Notifications.PermissionStatus.GRANTED) {
+        permissions = await Notifications.requestPermissionsAsync();
+      }
+      permission = normalizePermission(permissions.status);
+      if (permission !== 'granted') {
+        await AsyncStorage.setItem(LEASE_REMINDER_PREFERENCE_KEY, 'false');
+        return { enabled: false, permission, blocked: true, error: null };
+      }
+      await replaceLeaseReminders(expiryIso);
+      await AsyncStorage.setItem(LEASE_REMINDER_PREFERENCE_KEY, 'true');
+      return { enabled: true, permission, blocked: false, error: null };
+    } catch {
+      // 일부만 예약된 채 화면은 꺼져 있는 상태를 남기지 않는다.
+      await cancelLeaseReminders().catch(() => undefined);
+      return { enabled: false, permission, blocked: false, error: LEASE_REMINDER_SCHEDULE_ERROR };
+    }
+  });
+}
+
+/** 토글을 끄거나 만기일을 지울 때 부른다. */
+export function disableLeaseReminders(): Promise<LeaseReminderState> {
+  return runLeaseReminderTask(async () => {
+    try {
+      // 선호값을 먼저 내린다. 취소가 실패해도 다음 실행의 동기화가 다시 취소한다.
+      await AsyncStorage.setItem(LEASE_REMINDER_PREFERENCE_KEY, 'false');
+      await cancelLeaseReminders();
+      return { enabled: false, permission: 'undetermined', blocked: false, error: null };
+    } catch {
+      return {
+        enabled: true,
+        permission: 'undetermined',
+        blocked: false,
+        error: '알림을 끄지 못했습니다. 다시 시도해 주세요.',
+      };
+    }
+  });
+}
+
+/**
+ * 저장된 토글, OS 권한, 만기일에 예약을 맞춘다. 앱 시작과 복귀, 만기일 변경 때 부른다.
+ *
+ * 권한을 요청하지 않는다. 기기 설정에서 권한이 꺼졌으면 토글도 끄고 예약을 지운다.
+ * 켜져 있으면 매번 다시 예약하므로 기기를 바꾸거나 예약이 유실돼도 복구된다.
+ */
+export function syncLeaseReminders(expiryIso: string | null): Promise<LeaseReminderState> {
+  return runLeaseReminderTask(async () => {
+    let preferred = false;
+    let permission: PushPermissionStatus = 'undetermined';
+    try {
+      preferred = (await AsyncStorage.getItem(LEASE_REMINDER_PREFERENCE_KEY)) === 'true';
+      permission = normalizePermission((await Notifications.getPermissionsAsync()).status);
+      const enabled = preferred && permission === 'granted';
+      if (preferred && !enabled) {
+        await AsyncStorage.setItem(LEASE_REMINDER_PREFERENCE_KEY, 'false');
+      }
+      if (enabled) await configureAndroidChannel();
+      await replaceLeaseReminders(enabled ? expiryIso : null);
+      return { enabled, permission, blocked: preferred && !enabled, error: null };
+    } catch {
+      return {
+        enabled: preferred,
+        permission,
+        blocked: false,
+        error: preferred ? LEASE_REMINDER_SCHEDULE_ERROR : null,
+      };
+    }
+  });
 }
 
 export function openNotificationSettings(): Promise<void> {
