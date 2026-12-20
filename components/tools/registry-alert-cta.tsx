@@ -27,11 +27,12 @@ const USER_TYPES: Array<{ value: 'tenant' | 'landlord' | 'broker'; label: string
 export function RegistryAlertCta({
   sourceTag,
   title = '잔금일까지 등기부 변동 알림 · Trust Card 정밀 리포트',
-  description = '계약 직전 근저당 추가·가압류 변동을 자동 감지하고, 원본 대신 최소 사실만 공유하는 Trust Card 정식 오픈 알림을 가장 먼저 받아보세요.',
+  description = '근저당 추가·가압류 같은 등기부 변동을 알려주는 기능과, 원본 대신 최소 사실만 공유하는 Trust Card를 준비하고 있습니다. 아직 제공하지 않으며, 출시되면 이메일로 알려드립니다.',
 }: RegistryAlertCtaProps) {
   const [email, setEmail] = useState('')
   const [userType, setUserType] = useState<'tenant' | 'landlord' | 'broker'>('tenant')
-  const [consent, setConsent] = useState(true)
+  // 동의는 사용자가 직접 체크해야 한다. 미리 체크해 두지 않는다.
+  const [consent, setConsent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [doneMessage, setDoneMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
