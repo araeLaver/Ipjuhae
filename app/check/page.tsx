@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { ApexBackupNotice } from '@/components/apex-backup-notice'
 import { DepositRiskCheck } from '@/components/deposit-risk-check'
 import { CHECK_TOOL_JSONLD } from '@/lib/seo-jsonld'
 
@@ -40,6 +41,7 @@ export default function CheckPage() {
         <Link href="/tools/rent-convert" className="text-muted-foreground underline underline-offset-4 hover:text-primary">전월세 전환율 계산기</Link>
         <Link href="/demo/trust-card" className="text-muted-foreground underline underline-offset-4 hover:text-primary">특허 Trust Card 체험</Link>
       </div>
+      <ApexBackupNotice />
       <DepositRiskCheck />
 
       <div className="mx-auto mt-10 w-full max-w-xl border-t pt-6">
