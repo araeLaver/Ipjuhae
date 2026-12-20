@@ -64,6 +64,9 @@ function parseTitle(title: string, prefix: string) {
  * 그래서 시간 제한을 따로 건다. 글을 못 읽는 것보다 홈이 멈추는 게 나쁘다.
  */
 const QUERY_TIMEOUT_MS = 2500
+const PROD_CACHE_TTL_MS = 30_000
+
+let cachedPosts: { data: HomePost[]; expiresAt: number } | null = null
 
 function withTimeout<T>(p: Promise<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -79,8 +82,16 @@ function withTimeout<T>(p: Promise<T>): Promise<T> {
 }
 
 async function fetchPublicPosts(): Promise<HomePost[] | null> {
+  if (
+    process.env.NODE_ENV === 'production' &&
+    cachedPosts &&
+    Date.now() < cachedPosts.expiresAt
+  ) {
+    return cachedPosts.data
+  }
+
   try {
-    return await withTimeout(
+    const rows = await withTimeout(
       query<HomePost>(
       // 컬럼에 반드시 p. 를 붙인다. users 에도 id 와 created_at 이 있어서
       // 접두사 없이 쓰면 "column reference is ambiguous" 로 쿼리가 통째로 죽는다.
@@ -105,6 +116,10 @@ async function fetchPublicPosts(): Promise<HomePost[] | null> {
         LIMIT 200`
       )
     )
+    if (process.env.NODE_ENV === 'production') {
+      cachedPosts = { data: rows, expiresAt: Date.now() + PROD_CACHE_TTL_MS }
+    }
+    return rows
   } catch (error) {
     // 글을 못 읽어도 첫 화면은 뜬다. 다만 조용히 넘어가지는 않는다.
     // 모호한 컬럼 참조 하나로 홈이 며칠 빈 채로 떠 있었다.
