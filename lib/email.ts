@@ -12,6 +12,7 @@
 
 import { logger } from './logger'
 import { buildUrl } from '@/lib/base-url'
+import { escapeHtml } from './sanitize'
 
 interface EmailResult {
   success: boolean
@@ -188,10 +189,10 @@ export async function sendWelcomeEmail(email: string, name: string): Promise<Ema
     html: `
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
         <h1 style="color: #2563eb;">입주해에 오신 것을 환영합니다!</h1>
-        <p>안녕하세요, ${name || '회원'}님!</p>
+        <p>안녕하세요, ${escapeHtml(name || '회원')}님!</p>
         <p>입주해에 가입해 주셔서 감사합니다.</p>
         <p>지금 바로 프로필을 완성하고 신뢰점수를 높여보세요.</p>
-        <a href="${buildUrl('profile')}"
+        <a href="${escapeHtml(buildUrl('profile'))}"
            style="display: inline-block; background: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; margin-top: 16px;">
           프로필 완성하기
         </a>
@@ -216,9 +217,9 @@ export async function sendReferenceRequestEmail(
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
         <h1 style="color: #2563eb;">레퍼런스 요청</h1>
         <p>안녕하세요!</p>
-        <p><strong>${tenantName}</strong>님이 귀하에게 레퍼런스를 요청했습니다.</p>
+        <p><strong>${escapeHtml(tenantName)}</strong>님이 귀하에게 레퍼런스를 요청했습니다.</p>
         <p>아래 버튼을 클릭하여 간단한 설문에 응해주세요.</p>
-        <a href="${surveyUrl}"
+        <a href="${escapeHtml(surveyUrl)}"
            style="display: inline-block; background: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; margin-top: 16px;">
           설문 응답하기
         </a>
@@ -269,7 +270,7 @@ export async function sendMagicLink(email: string, token: string, baseUrl: strin
           <p style="color: #374151;">아래 버튼을 클릭하면 자동으로 로그인됩니다.</p>
           <p style="color: #6b7280; font-size: 14px;">이 링크는 15분 동안 유효하며, 한 번만 사용할 수 있습니다.</p>
           <a
-            href="${magicLinkUrl}"
+            href="${escapeHtml(magicLinkUrl)}"
             style="display:inline-block;margin-top:16px;padding:12px 24px;background-color:#2563eb;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;"
           >
             로그인하기
@@ -295,7 +296,7 @@ export async function sendMagicLink(email: string, token: string, baseUrl: strin
         <p style="color: #374151;">아래 버튼을 클릭하면 자동으로 로그인됩니다.</p>
         <p style="color: #6b7280; font-size: 14px;">이 링크는 15분 동안 유효하며, 한 번만 사용할 수 있습니다.</p>
         <a
-          href="${magicLinkUrl}"
+          href="${escapeHtml(magicLinkUrl)}"
           style="display:inline-block;margin-top:16px;padding:12px 24px;background-color:#2563eb;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;"
         >
           로그인하기
@@ -344,12 +345,12 @@ export async function sendDocumentStatusEmail(
     html: `
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
         <h1 style="color: ${isApproved ? '#16a34a' : '#dc2626'};">
-          ${typeLabel} ${isApproved ? '승인 완료' : '반려'}
+          ${escapeHtml(typeLabel)} ${isApproved ? '승인 완료' : '반려'}
         </h1>
         <p>안녕하세요!</p>
-        <p>제출하신 <strong>${typeLabel}</strong>가 ${isApproved ? '승인되었습니다.' : '반려되었습니다.'}</p>
-        ${!isApproved && reason ? `<p style="color: #dc2626;"><strong>반려 사유:</strong> ${reason}</p>` : ''}
-        <a href="${buildUrl('profile/verifications')}"
+        <p>제출하신 <strong>${escapeHtml(typeLabel)}</strong>가 ${isApproved ? '승인되었습니다.' : '반려되었습니다.'}</p>
+        ${!isApproved && reason ? `<p style="color: #dc2626;"><strong>반려 사유:</strong> ${escapeHtml(reason)}</p>` : ''}
+        <a href="${escapeHtml(buildUrl('profile/verifications'))}"
            style="display: inline-block; background: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; margin-top: 16px;">
           인증 현황 확인
         </a>

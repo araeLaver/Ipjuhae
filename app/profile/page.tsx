@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Edit, FileText, Eye, Shield, Users } from 'lucide-react'
+import { Bell, Edit, FileText, Eye, Shield, Users } from 'lucide-react'
 import { calculateTrustScore } from '@/lib/trust-score'
 import { Profile, Verification } from '@/types/database'
 import { PageContainer } from '@/components/layout/page-container'
@@ -140,6 +140,14 @@ export default function ProfilePage() {
               <FileText className="h-4 w-4 mr-2" />
               접근 로그
               <span className="ml-auto text-sm text-muted-foreground">누가 어떤 데이터를 열람했는지</span>
+            </Button>
+          </Link>
+
+          <Link href="/settings/notifications">
+            <Button variant="outline" className="w-full justify-start">
+              <Bell className="h-4 w-4 mr-2" />
+              알림 설정
+              <span className="ml-auto text-sm text-muted-foreground">이메일 수신 선택</span>
             </Button>
           </Link>
         </div>

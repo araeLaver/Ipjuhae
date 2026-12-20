@@ -7,7 +7,7 @@ import {
   encodeCandidates,
   type CheckCandidate,
 } from '@/lib/check-candidates'
-import { candidateSummary } from '@/lib/candidate-summary'
+import { downloadCandidates } from '@/lib/candidate-download'
 import { track } from '@/lib/analytics-client'
 import { getAttribution } from '@/lib/attribution'
 
@@ -23,34 +23,11 @@ export function CandidateBackup({
   const [notice, setNotice] = useState('')
   function download(kind: 'summary' | 'backup') {
     try {
-      const current = decodeCandidates(localStorage.getItem(CANDIDATES_KEY))
-      if (!current.length) throw Error('저장한 후보가 없습니다.')
-      const blob = new Blob(
-        [
-          kind === 'backup'
-            ? encodeCandidates(current)
-            : candidateSummary(current),
-        ],
-        {
-          type:
-            kind === 'backup'
-              ? 'application/json;charset=utf-8'
-              : 'text/plain;charset=utf-8',
-        },
-      )
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download =
-        kind === 'backup'
-          ? 'ipjuhae-candidates.json'
-          : 'ipjuhae-contract-summary.txt'
-      link.click()
+      downloadCandidates(kind)
       if (kind === 'summary')
         track('check_summary_requested', {
           properties: { surface: 'web', ...getAttribution() },
         })
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
       setError('')
       setNotice('파일 저장을 요청했습니다. 다운로드 폴더를 확인해주세요.')
     } catch (err) {
