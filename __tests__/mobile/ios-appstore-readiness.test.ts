@@ -42,4 +42,15 @@ describe('iOS App Store readiness (mobile/app.json)', () => {
     expect(cameraPlugin?.[1]?.microphonePermission).toBe(false)
     expect(pickerPlugin?.[1]?.microphonePermission).toBe(false)
   })
+
+  it('registers UIScene lifecycle config plugin for iOS 27 / Xcode 27 compatibility', () => {
+    expect(appJson.expo.plugins).toContain('./plugins/with-ios-scene-delegate')
+    const pluginSource = readFileSync(
+      join(process.cwd(), 'mobile', 'plugins', 'with-ios-scene-delegate.js'),
+      'utf-8',
+    )
+    expect(pluginSource).toContain('UIApplicationSceneManifest')
+    expect(pluginSource).toContain('UIWindowSceneDelegate')
+    expect(pluginSource).toContain('configurationForConnecting')
+  })
 })

@@ -65,6 +65,7 @@ export const ScrollView=element('div');
 export const TextInput=({value, onChangeText, placeholder})=>React.createElement('input',{value:value||'', placeholder, onChange:e=>onChangeText?.(e.target.value)});
 export const KeyboardAvoidingView=element('div');
 export const Platform={OS:'ios', select:o=>o.ios};
+export const AppState={currentState:'active', addEventListener:()=>({remove:()=>{}})};
 export const StyleSheet={create:s=>s}; export const Alert={alert:()=>{}}; export const Linking={openURL:()=>{}};
 `)
   const safeArea = join(dir, 'safe-area.js')
