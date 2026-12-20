@@ -244,10 +244,12 @@ export async function middleware(request: NextRequest) {
   const ip = getIp(request)
   const { requestId, traceId } = getRequestContext(request)
 
-  // `host` 헤더 대신 `nextUrl.hostname`을 쓰는 이유: Next는 들어온 요청의 주소를
-  // Host 헤더로 만들고, 테스트·내부 호출처럼 헤더가 비어 있는 경우에도 주소는 있다.
-  // 이 값 하나로 판정해야 두 경우가 같은 길을 간다. (포트는 hostname에 없다)
-  const hostname = request.nextUrl.hostname.toLowerCase()
+  // 공개 호스트는 `host` 헤더에서 읽는다. `server.js`가 Next를 `0.0.0.0:8000`으로
+  // 띄우므로 운영에서 `request.url`·`nextUrl`의 호스트는 항상 그 바인드 주소다.
+  // `nextUrl.hostname`으로 판정하면 아래 조건이 한 번도 참이 되지 않는다.
+  const hostname = (request.headers.get('host') ?? request.nextUrl.host)
+    .toLowerCase()
+    .replace(/:\d+$/, '')
 
   // ── 호스트 정규화: apex → www (308) ────────────────────────────
   // GET/HEAD만 옮긴다. POST/PUT은 308이 메서드를 보존해도 fetch·프록시가
@@ -258,9 +260,11 @@ export async function middleware(request: NextRequest) {
     (request.method === 'GET' || request.method === 'HEAD') &&
     !isHostAgnosticPath(pathname)
   ) {
-    const target = new URL(request.url)
-    target.protocol = 'https:'
-    target.host = CANONICAL_HOST
+    // `request.url`을 고쳐 쓰지 않는다. `URL.host`에 포트 없는 값을 넣으면 기존
+    // 포트가 남아 `https://www.ipjuhae.com:8000/...`이 된다.
+    const target = new URL(`https://${CANONICAL_HOST}`)
+    target.pathname = pathname
+    target.search = search
     const redirect = NextResponse.redirect(target, 308)
     redirect.headers.set('x-request-id', requestId)
     redirect.headers.set('x-trace-id', traceId)

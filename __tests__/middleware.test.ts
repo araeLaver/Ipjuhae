@@ -141,41 +141,65 @@ describe('OAuth 시작 rate limit 복구', () => {
  * 같은 바이트를 서빙하는 호스트가 셋(www / apex / fly.dev)이라 canonical 태그만으로는
  * 부족하다. apex는 www로 옮기고(308), fly.dev는 헬스체크가 걸려 있으므로 주소는 두고
  * 로봇에게만 보이지 않게 한다.
+ *
+ * 요청은 운영과 같은 모양으로 만든다. `server.js`가 Next를 `0.0.0.0:8000`으로 띄우므로
+ * 미들웨어가 받는 URL은 항상 그 바인드 주소이고, 공개 호스트는 `host` 헤더에만 있다.
+ * URL에 공개 호스트를 넣으면 운영에서 동작하지 않는 코드도 통과한다.
  */
+function productionRequest(host: string, path: string, method = 'GET') {
+  return new NextRequest(`https://0.0.0.0:8000${path}`, { method, headers: { host } })
+}
+
 describe('호스트 정규화', () => {
-  it('apex 페이지 요청을 쿼리까지 살려 308로 www에 넘긴다', async () => {
-    const response = await middleware(
-      new NextRequest('https://ipjuhae.com/properties?region=seongnam')
-    )
+  it.each([
+    ['GET', '/', 'https://www.ipjuhae.com/'],
+    [
+      'GET',
+      '/properties?region=seongnam&sort=latest',
+      'https://www.ipjuhae.com/properties?region=seongnam&sort=latest',
+    ],
+    ['HEAD', '/properties', 'https://www.ipjuhae.com/properties'],
+    // 경로가 `//`로 시작해도 다른 호스트로 새지 않는다 (오픈 리다이렉트 방지)
+    ['GET', '//attacker.example/x', 'https://www.ipjuhae.com//attacker.example/x'],
+  ])('apex %s %s 는 내부 포트 없이 308로 www에 넘긴다', async (method, path, location) => {
+    const response = await middleware(productionRequest('ipjuhae.com', path, method))
 
     expect(response.status).toBe(308)
-    expect(response.headers.get('location')).toBe(
-      'https://www.ipjuhae.com/properties?region=seongnam'
-    )
+    expect(response.headers.get('location')).toBe(location)
     expect(response.headers.get('cache-control')).toBe('no-store')
   })
 
+  it('host 헤더의 대소문자와 포트는 판정에 영향을 주지 않는다', async () => {
+    const response = await middleware(productionRequest('IPJUHAE.com:443', '/properties'))
+
+    expect(response.status).toBe(308)
+    expect(response.headers.get('location')).toBe('https://www.ipjuhae.com/properties')
+  })
+
   it('www 요청은 그대로 통과시킨다 (루프 방지)', async () => {
-    const response = await middleware(new NextRequest('https://www.ipjuhae.com/properties'))
+    const response = await middleware(productionRequest('www.ipjuhae.com', '/properties'))
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('location')).toBeNull()
+    expect(response.headers.get('x-robots-tag')).toBeNull()
+  })
+
+  it.each([
+    ['POST', '/properties'],
+    ['GET', '/api/properties'],
+    ['GET', '/api/health'],
+    ['GET', '/api/ws?EIO=4&transport=polling'],
+    ['POST', '/api/cron/trust-outbox'],
+  ])('apex %s %s 는 리다이렉트하지 않는다', async (method, path) => {
+    const response = await middleware(productionRequest('ipjuhae.com', path, method))
 
     expect(response.status).toBe(200)
     expect(response.headers.get('location')).toBeNull()
   })
 
-  it('API 경로는 apex에서도 넘기지 않는다', async () => {
-    const response = await middleware(
-      new NextRequest('https://ipjuhae.com/api/properties', {
-        method: 'GET',
-        headers: { host: 'ipjuhae.com' },
-      })
-    )
-
-    expect(response.headers.get('location')).toBeNull()
-  })
-
   it('fly.dev는 리다이렉트하지 않고 noindex 헤더만 붙인다', async () => {
     const response = await middleware(
-      new NextRequest('https://ipjuhae-production.fly.dev/properties')
+      productionRequest('ipjuhae-production.fly.dev', '/properties')
     )
 
     expect(response.status).toBe(200)
