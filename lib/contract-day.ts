@@ -1,3 +1,6 @@
+/** 계약 당일 체크 기록의 브라우저 저장 키 */
+export const CONTRACT_DAY_KEY = 'ipjuhae_contract_day_checked_v1'
+
 /**
  * 전월세 계약 당일 현장 체크시트 + 잔금일 대항력 타임라인 데이터 및 진행률 계산.
  */
