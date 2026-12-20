@@ -4,6 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { Linking, Platform } from 'react-native';
 import { apiClient } from './apiClient';
 import { buildLeaseReminders, LEASE_REMINDER_IDS } from '../lib/lease-reminders';
+import { LEASE_EXPIRY_STORAGE_KEY } from '../lib/lease-tools';
 import {
   LEASE_REMINDER_PREFERENCE_KEY,
   PUSH_PENDING_REVOKE_KEY,
@@ -357,6 +358,21 @@ export function syncLeaseReminders(expiryIso: string | null): Promise<LeaseRemin
         error: preferred ? LEASE_REMINDER_SCHEDULE_ERROR : null,
       };
     }
+  });
+}
+
+/**
+ * 계정 삭제가 성공한 뒤 예약, 토글 값, 만기일을 기기에서 지운다. 로그아웃에는 쓰지 않는다.
+ *
+ * 하나가 실패해도 나머지는 지우고, 어떤 경우에도 거부(reject)하지 않는다.
+ */
+export function clearLeaseReminderData(): Promise<void> {
+  return runLeaseReminderTask(async () => {
+    await Promise.allSettled([
+      ...LEASE_REMINDER_IDS.map(async (id) => Notifications.cancelScheduledNotificationAsync(id)),
+      AsyncStorage.removeItem(LEASE_REMINDER_PREFERENCE_KEY),
+      AsyncStorage.removeItem(LEASE_EXPIRY_STORAGE_KEY),
+    ]);
   });
 }
 

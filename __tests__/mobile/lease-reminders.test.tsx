@@ -27,7 +27,13 @@ const device = {
   /** 이 식별자를 예약할 때 실패한다 */
   failScheduleId: null as string | null,
   failCancel: false,
+  /** 취소 요청이 끝나지 않는다 */
+  hangCancel: false,
+  failRemove: false,
   appStateListeners: new Set<(status: string) => void>(),
+  alerts: [] as { title: string; buttons?: { text: string; onPress?: () => unknown }[] }[],
+  deleteAccount: vi.fn(),
+  logout: vi.fn(),
 }
 
 const EXPIRY_KEY = 'ipjuhae_lease_expiry_v1'
@@ -46,6 +52,7 @@ let syncLeaseReminders: (expiryIso: string | null) => Promise<ReminderState>
 let disableNotifications: () => Promise<unknown>
 let apiClient: { clearTokens: () => Promise<void> }
 let HomeScreen: React.ComponentType<any>
+let SettingsScreen: React.ComponentType<any>
 
 const SHIMS: Record<string, string> = {
   'expo-constants': `export default { expoConfig: { extra: {} } }`,
@@ -54,7 +61,10 @@ const SHIMS: Record<string, string> = {
 export default {
   getItem: async k => s().get(k) ?? null,
   setItem: async (k, v) => { s().set(k, String(v)) },
-  removeItem: async k => { s().delete(k) },
+  removeItem: async k => {
+    if (globalThis.__leaseQA.failRemove) throw new Error('remove failed');
+    s().delete(k);
+  },
   multiRemove: async ks => { ks.forEach(k => s().delete(k)) },
 };`,
   'expo-notifications': `const d = () => globalThis.__leaseQA;
@@ -77,6 +87,7 @@ export async function scheduleNotificationAsync(request) {
 }
 export async function cancelScheduledNotificationAsync(id) {
   if (d().failCancel) throw new Error('cancel failed');
+  if (d().hangCancel) await new Promise(resolve => { d().releaseCancel = resolve });
   d().scheduled.delete(id);
 }`,
   'react-native': `import React from 'react';
@@ -89,14 +100,16 @@ export const TextInput = ({ value, onChangeText, placeholder }) =>
 export const Switch = ({ value, onValueChange, disabled, accessibilityLabel }) =>
   React.createElement('button', { role: 'switch', 'aria-checked': value, 'aria-label': accessibilityLabel, disabled, onClick: () => onValueChange(!value) });
 export const StyleSheet = { create: s => s };
+export const Alert = { alert: (title, _message, buttons) => { globalThis.__leaseQA.alerts.push({ title, buttons }) } };
 export const Platform = { OS: 'ios' };
 export const Linking = { openURL: async () => {}, openSettings: async () => { globalThis.__leaseQA.settingsOpened += 1 } };
 export const AppState = { currentState: 'active', addEventListener: (_event, fn) => {
   globalThis.__leaseQA.appStateListeners.add(fn);
   return { remove: () => globalThis.__leaseQA.appStateListeners.delete(fn) };
 } };`,
-  '../contexts/AuthContext': `const user = { userType: 'admin', name: 'QA' }; export const useAuth = () => ({ user });`,
-  '../services/api': `export {};`,
+  '../contexts/AuthContext': `const user = { userType: 'admin', name: 'QA' }; export const useAuth = () => ({ user, logout: () => globalThis.__leaseQA.logout() });`,
+  '../services/api': `export const deleteAccount = () => globalThis.__leaseQA.deleteAccount();`,
+  'react-native-safe-area-context': `import React from 'react'; export const SafeAreaView = ({ children }) => React.createElement('div', {}, children);`,
 }
 
 beforeAll(async () => {
@@ -112,7 +125,8 @@ beforeAll(async () => {
       contents: `export * from './mobile/src/lib/lease-reminders';
 export * from './mobile/src/services/notificationService';
 export { apiClient } from './mobile/src/services/apiClient';
-export { default as HomeScreen } from './mobile/src/screens/HomeScreen';`,
+export { default as HomeScreen } from './mobile/src/screens/HomeScreen';
+export { default as SettingsScreen } from './mobile/src/screens/SettingsScreen';`,
       resolveDir: process.cwd(),
       loader: 'ts',
     },
@@ -151,6 +165,7 @@ export { default as HomeScreen } from './mobile/src/screens/HomeScreen';`,
     disableNotifications,
     apiClient,
     HomeScreen,
+    SettingsScreen,
   } = mod.exports)
 }, 30_000)
 
@@ -174,7 +189,12 @@ beforeEach(() => {
     settingsOpened: 0,
     failScheduleId: null,
     failCancel: false,
+    hangCancel: false,
+    failRemove: false,
+    alerts: [],
   })
+  device.deleteAccount.mockReset().mockResolvedValue(undefined)
+  device.logout.mockReset().mockResolvedValue(undefined)
   ;(globalThis as any).__leaseQA = device
   fetchSpy.mockReset()
   vi.stubGlobal('fetch', fetchSpy)
@@ -386,6 +406,84 @@ describe('앱 재시작과 로그아웃', () => {
 
     expect(leaseIds()).toEqual(ALL_IDS)
     expect(device.storage.get(TOGGLE_KEY)).toBe('true')
+  })
+})
+
+describe('계정 삭제', () => {
+  beforeEach(async () => {
+    device.storage.set(EXPIRY_KEY, '2027-08-15')
+    await enableLeaseReminders('2027-08-15')
+  })
+
+  /** 설정 화면에서 "계정 삭제"를 누르고 확인 창의 "삭제"까지 누른다. */
+  const deleteAccount = async () => {
+    render(<SettingsScreen navigation={{ navigate: vi.fn() }} />)
+    fireEvent.click(screen.getByText('계정 삭제'))
+    const confirm = device.alerts[0].buttons!.find((button) => button.text === '삭제')!
+    await act(async () => {
+      await confirm.onPress!()
+    })
+  }
+  const alertTitles = () => device.alerts.map((alert) => alert.title)
+
+  it('성공하면 예약, 토글 값, 만기일을 지우고 다른 알림은 남긴다', async () => {
+    await deleteAccount()
+
+    await waitFor(() => expect([...device.scheduled.keys()]).toEqual([OTHER_ID]))
+    expect(device.storage.has(TOGGLE_KEY)).toBe(false)
+    expect(device.storage.has(EXPIRY_KEY)).toBe(false)
+    expect(device.logout).toHaveBeenCalledTimes(1)
+  })
+
+  it('실패하면 아무것도 지우지 않는다', async () => {
+    device.deleteAccount.mockRejectedValue(new Error('503'))
+    await deleteAccount()
+
+    expect(alertTitles()).toEqual(['계정 삭제', '삭제하지 못했습니다'])
+    expect(device.logout).not.toHaveBeenCalled()
+    // 대기열에 남은 정리 작업이 있다면 이 동기화보다 먼저 끝난다.
+    expect((await syncLeaseReminders('2027-08-15')).enabled).toBe(true)
+    expect(leaseIds()).toEqual(ALL_IDS)
+    expect(device.storage.get(TOGGLE_KEY)).toBe('true')
+    expect(device.storage.get(EXPIRY_KEY)).toBe('2027-08-15')
+  })
+
+  it('예약 취소가 실패해도 저장값은 지우고 로그아웃한다', async () => {
+    device.failCancel = true
+    await deleteAccount()
+
+    await waitFor(() => expect(device.storage.has(EXPIRY_KEY)).toBe(false))
+    expect(device.storage.has(TOGGLE_KEY)).toBe(false)
+    expect(device.logout).toHaveBeenCalledTimes(1)
+    expect(alertTitles()).toEqual(['계정 삭제'])
+  })
+
+  it('저장값 삭제가 실패해도 예약은 취소하고 로그아웃한다', async () => {
+    device.failRemove = true
+    await deleteAccount()
+
+    await waitFor(() => expect(leaseIds()).toEqual([]))
+    expect(device.logout).toHaveBeenCalledTimes(1)
+    expect(alertTitles()).toEqual(['계정 삭제'])
+  })
+
+  it('정리가 끝나지 않아도 로그아웃을 기다리게 하지 않는다', async () => {
+    const releases: (() => void)[] = []
+    Object.defineProperty(device, 'releaseCancel', {
+      configurable: true,
+      set: (release: () => void) => releases.push(release),
+    })
+    device.hangCancel = true
+    await deleteAccount()
+
+    expect(device.logout).toHaveBeenCalledTimes(1)
+    expect(leaseIds()).toEqual(ALL_IDS)
+
+    // 다음 테스트가 같은 대기열을 쓰므로 멈춘 취소를 풀어 준다.
+    await waitFor(() => expect(releases).toHaveLength(3))
+    device.hangCancel = false
+    releases.forEach((release) => release())
+    await waitFor(() => expect(leaseIds()).toEqual([]))
   })
 })
 

@@ -110,7 +110,7 @@ export default {
   const notificationService = join(dir, 'notificationService.js')
   writeFileSync(notificationService, `const off = async () => ({ enabled: false, permission: 'undetermined', blocked: false, error: null });
 export const enableLeaseReminders = off, disableLeaseReminders = off, syncLeaseReminders = off;
-export const openNotificationSettings = async () => {};`)
+export const openNotificationSettings = async () => {}, clearLeaseReminderData = async () => {};`)
 
   const plugin = {
     name: 'mobile-list-qa',
