@@ -1,0 +1,5 @@
+# Orca 저장소 설정 — https://orca.dev/docs/model/orca-yaml
+scripts:
+  setup: |
+    npm ci --prefer-offline --no-audit --no-fund
+setupAgentStartupPolicy: wait-for-setup

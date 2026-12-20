@@ -1,66 +1,34 @@
-<claude-mem-context>
-# Memory Context
+# 입주해 (rentme) — 에이전트 작업 가이드
 
-# [02_Ipjuhae] recent context, 2026-05-31 10:32pm GMT+9
+Claude Code, Codex 등 코딩 에이전트가 이 저장소에서 작업할 때 따르는 규칙입니다.
+(이전 내용은 claude-mem 플러그인이 자동 생성한 세션 기록이라 제거했습니다.)
 
-Legend: 🎯session 🔴bugfix 🟣feature 🔄refactor ✅change 🔵discovery ⚖️decision 🚨security_alert 🔐security_note
-Format: ID TIME TYPE TITLE
-Fetch details: get_observations([IDs]) | Search: mem-search skill
+## 스택
+- 웹: Next.js 15 (App Router) + React 18 + TypeScript, 커스텀 서버 `server.js`
+- DB: PostgreSQL 16 (`docker-compose.yml`의 `db`), 마이그레이션은 `db/`·`migrations/`
+- 테스트: Vitest(`__tests__/`), Playwright(`e2e/`)
+- 배포: Fly.io (`fly.toml`, `.github/workflows/fly.yml`)
+- 모바일: `mobile/` (Expo, 별도 package.json)
 
-Stats: 50 obs (10,376t read) | 110,332t work | 91% savings
+## 완료 전에 반드시 통과시킬 명령
+```bash
+npm run typecheck
+npm run lint
+npm run test:run
+```
+- UI 흐름을 바꿨다면 관련 `e2e/` 테스트도 실행: `npx playwright test <파일>`
+- 바뀐 동작은 테스트로 남길 것
 
-### May 12, 2026
-732 8:13p 🔵 입주해 유닛 테스트 전체 통과 — 522개 PASS, 0 FAIL
-739 8:14p 🔵 입주해 프로젝트 Next.js 프로덕션 빌드 상태 확인
-741 8:41p 🔵 입주해 에이전트 — DOW-83 Rentme 배포 리허설 태스크 시작
-742 " 🔵 Rentme 프로젝트 DB 마이그레이션 파일 목록 및 npm 스크립트 구조 확인
-743 " 🔵 Rentme DB 접속 확인 — ipjuhae_db에 8개 테이블 존재, schema_migrations 테이블 없음
-744 8:42p 🔵 Rentme DB 스키마 구조 확인 — ipjuhae 스키마에 26개 테이블과 _migrations 존재, public에 중복 8개
-745 " 🔵 Rentme DB 마이그레이션 전체 완료 확인 — 21개 모두 2026-05-12 20:12에 적용됨
-746 " 🔵 Rentme Next.js production 빌드 성공 — 에러 0, 경고 20, 3.0초 완료
-747 8:43p 🔵 Rentme launch-smoke.mjs — 5개 API 엔드포인트 smoke 체크 구조 파악
-748 8:51p 🔵 입주해 에이전트 — operations_watchdog_stalled_queue 웨이크업
-749 " 🔵 DOW-83 태스크 상태 확인 — in_progress, stalled queue 재활성화
-750 " 🔵 DOW-83 태스크 전체 요구사항 확인 — Rentme 배포 리허설 범위 및 완료 기준
-751 8:52p ✅ DOW-83 태스크 체크아웃 완료 — 입주해 에이전트 실행 잠금
-752 " 🔵 Rentme launch smoke 테스트 구조 전체 확인 — 4개 케이스, 필수 env var 목록
-753 " 🔵 DOW-83 Rentme launch-smoke 테스트 전체 통과 확인
-754 8:53p 🔵 입주해 프로젝트 로컬 개발 환경 구성 확인
-755 8:59p 🔵 입주해 에이전트 process_lost_retry 웨이크업 — DOW-83 태스크 재개
-756 9:00p 🔵 DOW-83 태스크 코멘트 현황 재확인 — 이전 에이전트 보고 전무 상태 지속
-757 " 🔵 Rentme DB 마이그레이션 전체 21개 완료 확인
-758 " 🔵 Rentme launch-smoke 테스트 4개 전부 통과
-759 9:01p 🔵 입주해 전체 유닛 테스트 522개 통과 확인
-760 9:07p 🔵 RTK proxy masks Paperclip inbox-lite API response with schema types
-761 " 🔵 DOW-83 태스크 체크아웃 및 DB 마이그레이션 상태 확인
-762 " 🔵 Rentme ipjuhae_db 전체 마이그레이션 목록 확인 — 21개 완전 적용
-763 " 🔵 rtk npm run build 명령 파싱 오류 — "Missing script: run" 실패
-764 9:09p 🔵 Rentme production build success confirmed via rtk proxy
-765 9:14p 🔵 DOW-83 재활성화 — 입주해 에이전트 실행 잠금 재획득
-766 9:15p 🔵 rtk npm run build 파싱 버그 재확인 — "Missing script: run" 오류 지속
-767 " 🔵 Rentme (입주해) production build 성공 확인
-768 9:16p 🔵 Rentme production build confirmed successful — Next.js App Router routes present
-769 " 🔵 Rentme production build confirmed successful
-770 " 🔵 Rentme test suite: 522 tests passing across 38 test files
-771 9:17p 🔵 psql binary not found in standard system paths on Rentme dev machine
-772 9:23p 🔵 입주해 에이전트 DOW-83 태스크 재활성화 — 인박스 상태 확인
-### May 19, 2026
-831 8:32p 🔵 입주해 에이전트 신원 및 설정 확인
-834 8:33p 🔵 Rentme(02_Ipjuhae) 프로젝트 현황 파악 — 대규모 미커밋 변경 및 신규 API 라우트 확인
-835 " 🟣 GDPR 계정 삭제 API 구현 — DELETE /api/account/delete
-836 " 🟣 런치 스모크 테스트 API 구현 — GET /api/launch/smoke
-837 " 🟣 신규 컴포넌트 추가 — Providers, ListingSearch
-838 " 🔵 Rentme DB 마이그레이션 경로 현황 — 020단계까지 21개 파일 등록
-840 8:34p 🔵 신규 미추적 파일 전체 연동 확인 — 계정삭제·Providers·ListingSearch 모두 통합됨
-841 " 🔴 vitest는 --testPathPattern 옵션 미지원 — Jest 전용 플래그 사용 오류
-843 " 🔵 Rentme 미커밋 변경 규모 — 48개 파일, +715/-311 라인
-844 " 🟣 app/profile/page.tsx에 AccountDeleteSection 컴포넌트 통합 완료
-845 8:35p 🔵 Rentme 테스트 스위트 전체 통과 확인
-846 " ✅ Rentme MVP 대규모 스테이징 — 70개 파일 2130 insertions
-847 " 🟣 Rentme MVP 전체 기능 커밋 완료 — commit 0db4da3
-848 " 🔵 Rentme 런치 체크리스트 및 Smoke QA 문서 미커밋 상태 확인
-849 " 🟣 Rentme 런치 자동화 스크립트 2종 추가 — launch-smoke.mjs, prelaunch-check.mjs
-850 8:36p ✅ Rentme 런치 문서·스크립트 커밋 완료 — commit 163cca3
+## 규칙
+- 작업 범위 밖의 파일은 수정하지 않는다.
+- `.env*` 파일은 읽기만 하고 수정·커밋하지 않는다.
+- DB 마이그레이션 추가·실행은 작업 지시에 있을 때만 한다.
+- 실제 SMS·이메일·결제·외부 AI API를 호출하는 코드를 실행하지 않는다(로컬 provider 설정 유지).
+- 브랜치 이름을 `auto/`로 시작하지 않는다. `auto/*` 브랜치는 CI가 자동 머지한다(`.github/workflows/auto-merge.yml`).
+- `git push`, PR 생성·머지는 사람이 리뷰한 뒤에 한다. PR은 draft로 연다.
+- 루트에 임시 스크립트(`.xxx.py`, `.xxx.json` 등)를 만들지 않는다. 필요하면 `scripts/` 아래에 정식으로 추가하거나 작업 후 지운다.
 
-Access 110k tokens of past work via get_observations([IDs]) or mem-search skill.
-</claude-mem-context>
+## Orca worktree
+- 새 worktree는 `origin/main`에서 만들어지고, `orca.yaml`의 setup(`npm ci`)이 끝난 뒤 에이전트가 시작된다.
+- `.env.local` 등 gitignore된 로컬 파일은 `.worktreeinclude`에 따라 메인 체크아웃에서 복사된다.
+- `next dev`는 포트 3000이 사용 중이면 3001, 3002…로 넘어간다. dev 서버는 동시에 하나만 띄우는 것을 원칙으로 한다.
