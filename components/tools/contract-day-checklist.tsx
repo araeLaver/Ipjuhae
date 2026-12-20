@@ -6,13 +6,12 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
   buildChecklistSummaryText,
+  CONTRACT_DAY_KEY,
   CONTRACT_CHECK_ITEMS,
   CONTRACT_PHASES,
   summarizeChecklistProgress,
 } from '@/lib/contract-day'
 import { RegistryAlertCta } from '@/components/tools/registry-alert-cta'
-
-const STORAGE_KEY = 'ipjuhae_contract_day_checked_v1'
 
 export function ContractDayChecklist() {
   const [checkedIds, setCheckedIds] = useState<string[]>([])
@@ -20,7 +19,7 @@ export function ContractDayChecklist() {
 
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY)
+      const raw = window.localStorage.getItem(CONTRACT_DAY_KEY)
       if (raw) {
         const parsed = JSON.parse(raw)
         if (Array.isArray(parsed)) {
@@ -39,7 +38,7 @@ export function ContractDayChecklist() {
     setCheckedIds((prev) => {
       const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+        window.localStorage.setItem(CONTRACT_DAY_KEY, JSON.stringify(next))
       } catch {
         // ignore storage errors
       }
@@ -51,7 +50,7 @@ export function ContractDayChecklist() {
   function resetAll() {
     setCheckedIds([])
     try {
-      window.localStorage.removeItem(STORAGE_KEY)
+      window.localStorage.removeItem(CONTRACT_DAY_KEY)
     } catch {
       // ignore storage errors
     }
