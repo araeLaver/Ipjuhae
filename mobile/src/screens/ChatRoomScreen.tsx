@@ -13,6 +13,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  AppState,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -47,11 +48,34 @@ const ChatRoomScreen: React.FC<Props> = ({ route }) => {
   }, [conversationId]);
 
   useEffect(() => {
-    loadMessages();
-    // Poll for new messages every 5 seconds
-    pollRef.current = setInterval(loadMessages, 5000);
-    return () => {
+    const startPolling = () => {
       if (pollRef.current) clearInterval(pollRef.current);
+      pollRef.current = setInterval(loadMessages, 5000);
+    };
+    const stopPolling = () => {
+      if (pollRef.current) {
+        clearInterval(pollRef.current);
+        pollRef.current = null;
+      }
+    };
+
+    loadMessages();
+    if (!AppState?.currentState || AppState.currentState === 'active') {
+      startPolling();
+    }
+
+    const sub = AppState?.addEventListener?.('change', (nextState) => {
+      if (nextState === 'active') {
+        loadMessages();
+        startPolling();
+      } else {
+        stopPolling();
+      }
+    });
+
+    return () => {
+      stopPolling();
+      sub?.remove?.();
     };
   }, [loadMessages]);
 
