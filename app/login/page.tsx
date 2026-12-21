@@ -12,7 +12,6 @@ import { Header } from '@/components/layout/header'
 import { Mail, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { SocialLoginButtons } from '@/components/auth/social-login-buttons'
-import { createBrowserClient } from '@/lib/supabase'
 import { safeRedirectPath } from '@/lib/safe-redirect'
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -83,18 +82,18 @@ function LoginContent() {
 
   const sendMagicLink = useCallback(
     async (email: string) => {
-      const supabase = createBrowserClient()
-      // 목적지를 콜백 주소에 실어 보낸다. 메일을 열 때는 원래 페이지의 쿼리스트링이
-      // 남아 있지 않으므로 여기서 넘기지 않으면 복귀 경로가 사라진다.
-      const callback = new URL('/auth/callback', window.location.origin)
-      if (redirectTo) callback.searchParams.set('redirect', redirectTo)
-      const { error } = await supabase.auth.signInWithOtp({
-        email,
-        options: {
-          emailRedirectTo: callback.toString(),
-        },
+      // 운영에는 Supabase 설정이 없어 예전 방식(signInWithOtp)은 항상 실패했다.
+      // 자체 서버 경로(토큰은 DB, 메일은 lib/email)로 보낸다.
+      // 목적지를 함께 보낸다. 메일을 열 때는 원래 페이지의 쿼리스트링이 남아 있지 않다.
+      const response = await fetch('/api/auth/magic-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(redirectTo ? { email, redirect: redirectTo } : { email }),
       })
-      if (error) throw error
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}))
+        throw new Error(data?.error || '로그인 링크를 보내지 못했습니다. 잠시 후 다시 시도해 주세요.')
+      }
     },
     [redirectTo]
   )

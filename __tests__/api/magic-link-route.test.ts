@@ -61,4 +61,19 @@ describe('GET /api/auth/magic-link', () => {
     expect(new URL(res.headers.get('location') ?? '').pathname).toBe('/landlord')
     expect(setAuthCookie).toHaveBeenCalledOnce()
   })
+
+  it('링크의 redirect 가 내부 경로면 그리로, 외부 주소면 무시한다', async () => {
+    for (const [redirect, want] of [['/check?from=home', '/check?from=home'], ['//evil.example', '/profile']]) {
+      vi.mocked(queryOne).mockResolvedValueOnce({ id: 9, token: 't', email: 'a@b.c', expires_at: new Date(Date.now() + 60000), used: false })
+      vi.mocked(queryOne).mockResolvedValueOnce({ id: 'u9', email: 'a@b.c', user_type: 'tenant' })
+      vi.mocked(query).mockResolvedValueOnce([])
+      vi.mocked(generateToken).mockReturnValue('jwt-token')
+      vi.mocked(setAuthCookie).mockResolvedValue(undefined)
+      const req = new NextRequest(`http://localhost/api/auth/magic-link?token=t&redirect=${encodeURIComponent(redirect)}`)
+      const res = await GET(req)
+      const location = new URL(res.headers.get('location')!)
+      expect(location.origin).toBe('http://localhost')
+      expect(location.pathname + location.search).toBe(want)
+    }
+  })
 })

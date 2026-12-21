@@ -7,9 +7,12 @@ import { sendMagicLink } from '@/lib/email'
 import { emailSchema } from '@/lib/validations'
 import { User } from '@/types/database'
 import { normalizeBaseUrl } from '@/lib/base-url'
+import { safeRedirectPath } from '@/lib/safe-redirect'
 
 const requestBodySchema = z.object({
   email: emailSchema,
+  // 로그인 뒤 돌아갈 내부 경로. 메일 링크에 실어 보내고, 열 때 다시 검사한다.
+  redirect: z.string().max(512).optional(),
 })
 
 interface MagicLinkToken {
@@ -34,6 +37,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { email } = parsed.data
+    const redirect = safeRedirectPath(parsed.data.redirect)
 
     // 기존 미사용 토큰 만료 처리 (선택적 정리)
     await query(
@@ -66,7 +70,7 @@ export async function POST(request: NextRequest) {
         `https://${request.headers.get('host')}`,
     )
 
-    await sendMagicLink(email, token, baseUrl)
+    await sendMagicLink(email, token, baseUrl, redirect)
 
     return NextResponse.json({ success: true })
   } catch (error) {
@@ -138,9 +142,11 @@ export async function GET(request: NextRequest) {
     const jwtToken = generateToken(user.id, user.user_type)
     await setAuthCookie(jwtToken)
 
+    // 링크의 redirect 는 누구나 고칠 수 있으므로 내부 경로인지 다시 검사한다.
     const destination =
-      user.user_type === 'landlord' ? '/landlord' :
-      user.user_type === 'admin' ? '/admin' : '/profile'
+      safeRedirectPath(searchParams.get('redirect')) ??
+      (user.user_type === 'landlord' ? '/landlord' :
+      user.user_type === 'admin' ? '/admin' : '/profile')
 
     return NextResponse.redirect(new URL(destination, request.url))
   } catch (error) {

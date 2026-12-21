@@ -237,8 +237,16 @@ export async function sendReferenceRequestEmail(
  * - SMTP_HOST 환경변수가 있으면 nodemailer SMTP 발송
  * - 없으면 콘솔에 URL 출력 (개발 환경 fallback)
  */
-export async function sendMagicLink(email: string, token: string, baseUrl: string): Promise<void> {
-  const magicLinkUrl = `${baseUrl}/api/auth/magic-link?token=${token}`
+export async function sendMagicLink(
+  email: string,
+  token: string,
+  baseUrl: string,
+  redirect?: string | null
+): Promise<void> {
+  // 토큰 부분은 예전 형식을 그대로 둔다(이미 나간 메일과 테스트가 이 형식을 쓴다).
+  const magicLinkUrl =
+    `${baseUrl}/api/auth/magic-link?token=${token}` +
+    (redirect ? `&redirect=${encodeURIComponent(redirect)}` : '')
 
   if (process.env.SMTP_HOST) {
     let nodemailer: typeof import('nodemailer')
