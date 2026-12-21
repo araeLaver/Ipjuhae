@@ -130,6 +130,8 @@ describe('5 legal compliance disclosures regression guard', () => {
       expect(privacySrc).toContain(vendor)
     }
     expect(privacySrc).toContain('결제 기능 운영 전')
+    expect(privacySrc).toContain('싱가포르')
+    expect(privacySrc).not.toContain('[확인 필요]')
     expect(privacySrc).toContain('날짜를 넘어 같은 사람을 추적하지 않습니다')
   })
 })
