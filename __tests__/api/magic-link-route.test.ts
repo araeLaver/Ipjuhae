@@ -5,6 +5,8 @@ import { GET } from '@/app/api/auth/magic-link/route'
 import { generateToken, setAuthCookie } from '@/lib/auth'
 import { query, queryOne } from '@/lib/db'
 
+const { trackServer } = vi.hoisted(() => ({ trackServer: vi.fn() }))
+vi.mock('@/lib/analytics', () => ({ trackServer }))
 vi.mock('@/lib/db', () => ({
   queryOne: vi.fn(),
   query: vi.fn(),
@@ -92,4 +94,17 @@ describe('GET /api/auth/magic-link', () => {
     expect(location.searchParams.get('error')).toBe('magic_token_expired')
     expect(location.searchParams.get('redirect')).toBe('/check')
   })
+
+  it('처음 온 이메일이면 계정을 만들고 가입을 기록한다(이메일은 담지 않음)', async () => {
+    trackServer.mockReset()
+    trackServer.mockResolvedValue(undefined)
+    vi.mocked(queryOne).mockResolvedValueOnce({ id: 2, token: 't', email: 'new@b.c', expires_at: new Date(Date.now() + 60000), used: false })
+    vi.mocked(queryOne).mockResolvedValueOnce(null)
+    vi.mocked(query).mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: 'u-new', email: 'new@b.c', user_type: 'tenant' }])
+    vi.mocked(generateToken).mockReturnValue('jwt-token')
+    vi.mocked(setAuthCookie).mockResolvedValue(undefined)
+    await GET(mockTokenRequest('t'))
+    expect(trackServer).toHaveBeenCalledWith('user_signup', { userId: 'u-new', properties: { method: 'magic_link' } })
+  })
 })
+

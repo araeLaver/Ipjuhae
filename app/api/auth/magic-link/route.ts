@@ -8,6 +8,7 @@ import { emailSchema } from '@/lib/validations'
 import { User } from '@/types/database'
 import { normalizeBaseUrl } from '@/lib/base-url'
 import { safeRedirectPath } from '@/lib/safe-redirect'
+import { trackServer } from '@/lib/analytics'
 
 const requestBodySchema = z.object({
   email: emailSchema,
@@ -149,6 +150,10 @@ export async function GET(request: NextRequest) {
         [email]
       )
       user = newUsers[0] ?? null
+      // 예전 /auth/callback 경로처럼 신규 가입을 기록한다. 이메일은 이벤트에 담지 않는다.
+      if (user) {
+        await trackServer('user_signup', { userId: user.id, properties: { method: 'magic_link' } }).catch(() => {})
+      }
     }
 
     if (!user) {
