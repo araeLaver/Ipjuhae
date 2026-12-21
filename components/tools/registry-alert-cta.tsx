@@ -22,11 +22,11 @@ const USER_TYPES: Array<{ value: 'tenant' | 'landlord' | 'broker'; label: string
 /**
  * 무료 보증금·HUG·특약 도구 결과 하단에 배치하는 전환 훅.
  * 기존 POST /api/waitlist에 유입 경로(utm_source/medium/campaign)와 함께 기록하여
- * 잔금일까지 등기 변동 알림 · Trust Card 정밀 리포트 베타 수요를 실제 데이터로 수집한다.
+ * 등기 변동 알림 · Trust Card 정밀 리포트(아직 없음, 준비 중) 베타 수요를 실제 데이터로 수집한다.
  */
 export function RegistryAlertCta({
   sourceTag,
-  title = '잔금일까지 등기부 변동 알림 · Trust Card 정밀 리포트',
+  title = '준비 중 · 등기부 변동 알림과 Trust Card 정밀 리포트',
   description = '근저당 추가·가압류 같은 등기부 변동을 알려주는 기능과, 원본 대신 최소 사실만 공유하는 Trust Card를 준비하고 있습니다. 아직 제공하지 않으며, 출시되면 이메일로 알려드립니다.',
 }: RegistryAlertCtaProps) {
   const [email, setEmail] = useState('')

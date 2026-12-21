@@ -69,6 +69,7 @@ describe('RegistryAlertCta conversion hook', () => {
   it('does not present registry monitoring as already available', () => {
     render(<RegistryAlertCta sourceTag="check_result" />)
     expect(screen.getByText(/아직 제공하지 않으며/)).toBeTruthy()
+    expect(screen.getByRole('heading').textContent).toMatch(/^준비 중/)
   })
 
   it('handles duplicate email 409 gracefully as already registered', async () => {
