@@ -7,6 +7,40 @@ import { getRequestContext } from '@/lib/request-context'
 import { safeRedirectPath } from '@/lib/safe-redirect'
 
 /**
+ * 색인 대상 호스트는 하나다 (`www.ipjuhae.com`).
+ *
+ * 지금은 `www.ipjuhae.com`, `ipjuhae.com`, `ipjuhae-production.fly.dev` 세 주소가
+ * 같은 바이트를 서빙한다. canonical 태그를 붙여도 크롤러가 apex 주소로 들어오면
+ * 링크·사이트맵이 갈라지고 Search Console 에는 같은 내용의 문서가 세 벌로 쌓인다.
+ * 그래서 호스트 자체를 하나로 모은다.
+ *
+ * 값을 환경변수(`NEXT_PUBLIC_APP_URL`)에서 읽지 않는 이유: 이 값이 잘못 세워진
+ * 배포에서 미들웨어가 통째로 리다이렉트 루프를 만들 수 있고, 미들웨어는 Edge라
+ * 장애가 나면 전면 장애다. 운영 도메인은 바뀌지 않는 값이므로 상수로 둔다.
+ */
+const CANONICAL_HOST = 'www.ipjuhae.com'
+const APEX_HOST = 'ipjuhae.com'
+
+/**
+ * 호스트 정규화에서 빼는 경로.
+ *
+ * - `/api`: 서버 간 호출·모바일 앱 클라이언트는 호스트를 신경 쓰지 않는다.
+ *   여기서 3xx를 내면 POST 본문이 사라지거나 fetch가 리다이렉트를 따라가며
+ *   인증 헤더를 떨어뜨린다.
+ * - `/.well-known`, `/_next`: 플랫폼·프레임워크 경로.
+ * - `/health`: 업타임/헬스체크.
+ */
+function isHostAgnosticPath(pathname: string): boolean {
+  return (
+    pathname.startsWith('/api') ||
+    pathname.startsWith('/_next') ||
+    pathname.startsWith('/.well-known') ||
+    pathname === '/health' ||
+    pathname.startsWith('/health/')
+  )
+}
+
+/**
  * Edge Runtime에서는 jsonwebtoken을 사용할 수 없으므로
  * Web Crypto API를 사용하여 JWT HS256 서명을 검증합니다.
  */
@@ -210,6 +244,34 @@ export async function middleware(request: NextRequest) {
   const ip = getIp(request)
   const { requestId, traceId } = getRequestContext(request)
 
+  // 공개 호스트는 `host` 헤더에서 읽는다. `server.js`가 Next를 `0.0.0.0:8000`으로
+  // 띄우므로 운영에서 `request.url`·`nextUrl`의 호스트는 항상 그 바인드 주소다.
+  // `nextUrl.hostname`으로 판정하면 아래 조건이 한 번도 참이 되지 않는다.
+  const hostname = (request.headers.get('host') ?? request.nextUrl.host)
+    .toLowerCase()
+    .replace(/:\d+$/, '')
+
+  // ── 호스트 정규화: apex → www (308) ────────────────────────────
+  // GET/HEAD만 옮긴다. POST/PUT은 308이 메서드를 보존해도 fetch·프록시가
+  // 리다이렉트를 따라가며 본문을 잃는 경우가 있어, 사람이 주소창으로 여는
+  // 요청만 대상으로 한다. (API 경로는 위 isHostAgnosticPath에서 제외)
+  if (
+    hostname === APEX_HOST &&
+    (request.method === 'GET' || request.method === 'HEAD') &&
+    !isHostAgnosticPath(pathname)
+  ) {
+    // `request.url`을 고쳐 쓰지 않는다. `URL.host`에 포트 없는 값을 넣으면 기존
+    // 포트가 남아 `https://www.ipjuhae.com:8000/...`이 된다.
+    const target = new URL(`https://${CANONICAL_HOST}`)
+    target.pathname = pathname
+    target.search = search
+    const redirect = NextResponse.redirect(target, 308)
+    redirect.headers.set('x-request-id', requestId)
+    redirect.headers.set('x-trace-id', traceId)
+    redirect.headers.set('Cache-Control', 'no-store')
+    return redirect
+  }
+
   // ── 잘못된 Server Action 요청 차단 (봇/스캐너 방어) ─────────────
   if (request.headers.get('next-action')) {
     const blocked = NextResponse.json(
@@ -314,6 +376,13 @@ export async function middleware(request: NextRequest) {
   response.headers.set('x-request-id', requestId)
   response.headers.set('x-trace-id', traceId)
   response.headers.set('Cache-Control', 'no-store')
+
+  // ── fly.dev 는 색인만 막는다 (리다이렉트하지 않는다) ──────────────
+  // 플랫폼 헬스체크와 내부 호출이 이 호스트로 오고, 여기서 3xx를 내면
+  // 헬스체크 판정이 흔들린다. 주소는 살려 두고 로봇에게만 "보지 마라"고 한다.
+  if (hostname.endsWith('.fly.dev')) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow')
+  }
 
   // Public routes — always allow
   if (

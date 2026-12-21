@@ -9,6 +9,14 @@ const BASE_URL = 'https://www.ipjuhae.com'
  * 전에는 랜딩 한 장을 알리는 게 전부였지만, 이제는 **글 하나하나가 유입 경로**다.
  * "성남 원룸 보증금 계약 전 확인" 같은 검색으로 들어오게 하려면 글이 색인돼야 한다.
  * 그래서 공개된 글('전체' 판, 삭제되지 않은 것)을 전부 싣는다.
+ *
+ * 정적 경로에 `lastModified: new Date()`를 쓰지 않는다. 요청마다 "방금 고쳤다"고
+ * 말하는 셈이라 크롤러는 lastmod를 신뢰하지 않게 되고, 실제로 바뀐 것과 무관하게
+ * 재크롤을 유도한다. 고친 시각을 아는 글에만 lastmod를 붙인다.
+ *
+ * `/about`은 308로 `/service`에 넘어가고, `/privacy`·`/terms`는 meta robots가
+ * noindex다. 색인되지 않는 주소를 sitemap에 두면 Search Console이 "noindex 페이지가
+ * sitemap에 포함됨"으로 경고하므로 뺐다.
  */
 export const revalidate = 3600
 
@@ -20,25 +28,24 @@ interface PostRow {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
-    { url: BASE_URL, lastModified: new Date(), changeFrequency: 'hourly', priority: 1 },
-    { url: `${BASE_URL}/about`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
-    { url: `${BASE_URL}/service`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${BASE_URL}/check`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${BASE_URL}/tools/hug-check`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${BASE_URL}/tools/special-terms`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${BASE_URL}/tools/contract-day`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${BASE_URL}/tools/rent-convert`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${BASE_URL}/tools/renewal-5pct`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${BASE_URL}/tools/move-out`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${BASE_URL}/tools/broker-fee`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${BASE_URL}/demo/trust-card`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${BASE_URL}/broker`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.9 },
-    { url: `${BASE_URL}/policy/news`, lastModified: new Date(), changeFrequency: 'hourly', priority: 0.9 },
-    { url: `${BASE_URL}/policy`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.9 },
-    { url: `${BASE_URL}/install`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${BASE_URL}/community`, lastModified: new Date(), changeFrequency: 'hourly', priority: 0.8 },
-    { url: `${BASE_URL}/privacy`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.3 },
-    { url: `${BASE_URL}/terms`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.3 },
+    { url: BASE_URL, changeFrequency: 'hourly', priority: 1 },
+    { url: `${BASE_URL}/properties`, changeFrequency: 'hourly', priority: 0.9 },
+    { url: `${BASE_URL}/service`, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${BASE_URL}/check`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${BASE_URL}/tools/hug-check`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${BASE_URL}/tools/special-terms`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${BASE_URL}/tools/contract-day`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${BASE_URL}/tools/rent-convert`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${BASE_URL}/tools/renewal-5pct`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${BASE_URL}/tools/move-out`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${BASE_URL}/tools/broker-fee`, changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${BASE_URL}/demo/trust-card`, changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${BASE_URL}/broker`, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${BASE_URL}/policy/news`, changeFrequency: 'hourly', priority: 0.9 },
+    { url: `${BASE_URL}/policy`, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${BASE_URL}/install`, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${BASE_URL}/community`, changeFrequency: 'hourly', priority: 0.8 },
+    { url: `${BASE_URL}/trust-center`, changeFrequency: 'monthly', priority: 0.6 },
   ]
 
   let posts: PostRow[] = []
