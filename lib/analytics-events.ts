@@ -117,6 +117,18 @@ export function funnelContextOf(properties: unknown): { visit?: string; tab?: st
   return out
 }
 
+/**
+ * 계정과 묶여 저장되는 이벤트에서는 흐름 맥락을 지운다.
+ * 남겨 두면 같은 탭의 익명 /check 기록과 `tab` 값으로 이어 붙여 계정을 알아낼 수 있다.
+ */
+export function withoutFunnelContext(properties: unknown): Record<string, unknown> {
+  if (!properties || typeof properties !== 'object' || Array.isArray(properties)) return {}
+  const rest: Record<string, unknown> = { ...(properties as Record<string, unknown>) }
+  delete rest.tab
+  delete rest.visit
+  return rest
+}
+
 export function isAnonymousOnlyEvent(event: string): boolean {
   return (ANONYMOUS_ONLY_EVENTS as readonly string[]).includes(event)
 }

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest'
 import { funnelContext } from '@/lib/analytics-client'
-import { funnelContextOf, resolveAnonymousProperties } from '@/lib/analytics-events'
+import { funnelContextOf, resolveAnonymousProperties, withoutFunnelContext } from '@/lib/analytics-events'
 
 describe('서버: 흐름 맥락은 형식이 맞을 때만 저장한다', () => {
   it('visit 과 12자 소문자·숫자 tab 만 남긴다', () => {
@@ -17,6 +17,11 @@ describe('서버: 흐름 맥락은 형식이 맞을 때만 저장한다', () => 
     expect(resolveAnonymousProperties('page_view', { ...props, path: '/check?token=x' })).toEqual({
       path: '/check', level: 'safe', visit: 'new', tab: 'abc123def456',
     })
+  })
+
+  it('계정과 묶이는 이벤트에서는 tab·visit 을 지운다', () => {
+    expect(withoutFunnelContext({ tab: 'abc123def456', visit: 'new', path: '/profile' })).toEqual({ path: '/profile' })
+    expect(resolveAnonymousProperties('page_view', { path: '/profile', tab: 'abc123def456' })).toBeNull()
   })
 
   it('사전 신청 제출은 정해진 interest 값만 남긴다', () => {
@@ -46,5 +51,11 @@ describe('클라이언트: 첫 방문 날짜는 기기에만 두고 구분값만
     expect(funnelContext().tab).toBe(a)
     sessionStorage.clear()
     expect(funnelContext().tab).not.toBe(a)
+  })
+
+  it('탭을 밤새 열어 둬도 날짜가 바뀌면 새 번호', () => {
+    const a = funnelContext(new Date('2026-12-21T14:00:00Z')).tab
+    expect(funnelContext(new Date('2026-12-21T14:30:00Z')).tab).toBe(a)
+    expect(funnelContext(new Date('2026-12-21T15:30:00Z')).tab).not.toBe(a) // 서울 기준 다음 날 00:30
   })
 })

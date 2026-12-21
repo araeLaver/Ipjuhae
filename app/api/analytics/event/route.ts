@@ -4,6 +4,7 @@ import { trackServer } from '@/lib/analytics'
 import {
   isEventName,
   resolveAnonymousProperties,
+  withoutFunnelContext,
   type EventName,
 } from '@/lib/analytics-events'
 import { getCurrentUser } from '@/lib/auth'
@@ -51,7 +52,8 @@ export async function POST(request: Request) {
     await trackServer(eventName, {
       userId,
       sessionId: session_id,
-      properties,
+      // 계정과 묶이는 기록에는 탭 번호·재방문 구분을 남기지 않는다(익명 기록과 이어 붙이지 못하게).
+      properties: withoutFunnelContext(properties),
     })
 
     return NextResponse.json({ ok: true }, { status: 200 })

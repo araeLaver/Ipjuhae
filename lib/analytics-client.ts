@@ -45,12 +45,15 @@ export function funnelContext(now: Date = new Date()): { visit?: 'new' | 'return
     // 저장소를 못 쓰면 구분하지 않는다.
   }
   try {
-    let tab = window.sessionStorage.getItem(TAB_KEY)
-    if (!tab || !/^[a-z0-9]{12}$/.test(tab)) {
+    // "날짜:번호"로 저장하고, 날짜가 바뀌면 새 번호를 만든다. 탭을 밤새 열어 둬도 다음 날과 묶이지 않는다.
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(now)
+    const [day, stored] = (window.sessionStorage.getItem(TAB_KEY) ?? '').split(':')
+    let tab = day === today && stored && /^[a-z0-9]{12}$/.test(stored) ? stored : ''
+    if (!tab) {
       const bytes = new Uint8Array(12)
       window.crypto.getRandomValues(bytes)
       tab = Array.from(bytes, (b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('')
-      window.sessionStorage.setItem(TAB_KEY, tab)
+      window.sessionStorage.setItem(TAB_KEY, `${today}:${tab}`)
     }
     out.tab = tab
   } catch {
