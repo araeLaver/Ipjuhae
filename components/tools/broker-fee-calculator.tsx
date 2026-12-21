@@ -52,7 +52,7 @@ export function BrokerFeeCalculator() {
           부동산 복비(중개보수) 상한 · 월세 연말정산 환급 계산기
         </h1>
         <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-          전세·월세·매매·주거용 오피스텔의 법정 중개보수 상한액과 부가세를 3초 만에 계산하고, 중개사가 요구한 금액이 상한을 넘는지 바로 확인하세요.
+          전세·월세·매매·주거용 오피스텔의 법정 중개보수 상한액과 부가세를 계산하고, 중개사가 요구한 금액이 상한을 넘는지 바로 확인하세요.
         </p>
       </header>
 

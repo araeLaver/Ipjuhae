@@ -145,7 +145,7 @@ export function RegistryQuickImport({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-sm font-bold text-foreground">
-            등기부등본 읽기 어려우신가요? 10초 자동 채우기
+            등기부등본 읽기 어려우신가요?
           </p>
           <p className="text-xs text-muted-foreground">
             을구 채권최고액 합계와 신탁·압류·가압류·경매 위험 신호를 자동으로 찾아드립니다.
@@ -216,7 +216,7 @@ export function RegistryQuickImport({
                   variant="outline"
                   onClick={handleTrySample}
                 >
-                  예시 등기부로 3초 체험
+                  예시 등기부로 체험해 보기
                 </Button>
               </div>
             </div>

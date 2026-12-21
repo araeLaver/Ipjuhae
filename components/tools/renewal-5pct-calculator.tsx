@@ -91,7 +91,7 @@ export function Renewal5PctCalculator() {
           임대차 재계약 5% 상한 · 계약갱신청구권 계산기
         </h1>
         <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-          전세·월세·반전세 재계약 시 집주인이 요구한 인상액이 법정 5% 상한을 넘는지 3초 만에 판정하고, 증거력이 남는 계약갱신청구권 통보·조정 카톡 초안까지 복사하세요.
+          전세·월세·반전세 재계약 시 집주인이 요구한 인상액이 법정 5% 상한을 넘는지 판정하고, 증거력이 남는 계약갱신청구권 통보·조정 카톡 초안까지 복사하세요.
         </p>
 
         <div className="flex flex-wrap gap-2 pt-1">

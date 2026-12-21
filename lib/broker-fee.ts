@@ -207,7 +207,7 @@ export const BROKER_FEE_JSONLD = {
       operatingSystem: 'Web',
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' },
       description:
-        '전세·월세·매매·오피스텔 법정 중개보수 상한(5천만 원 미만 ×70 예외 룰·부가세 포함)과 월세 연말정산 세액공제 환급액을 가입 없이 3초 만에 계산합니다.',
+        '전세·월세·매매·오피스텔 법정 중개보수 상한(5천만 원 미만 ×70 예외 룰·부가세 포함)과 월세 연말정산 세액공제 환급액을 가입 없이 계산합니다.',
     },
     {
       '@type': 'FAQPage',

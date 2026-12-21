@@ -75,7 +75,7 @@ export function SpecialTermsGenerator() {
     <div className="mx-auto w-full max-w-2xl space-y-6">
       <header className="space-y-3">
         <span className="inline-block rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-          무료 · 가입 없음 · 10초 맞춤 생성
+          무료 · 가입 없음 · 조건 맞춤 생성
         </span>
         <h1 className="text-balance text-2xl font-bold leading-snug sm:text-3xl">
           전월세 계약 필수 특약 생성기

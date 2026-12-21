@@ -111,6 +111,10 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* 한글이 "체크시 / 트"처럼 단어 중간에서 끊기지 않게 한다.
+       긴 URL·숫자는 overflow-wrap 으로 칸을 넘지 않게 한다. */
+    word-break: keep-all;
+    overflow-wrap: anywhere;
   }
 }
 

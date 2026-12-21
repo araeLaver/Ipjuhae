@@ -157,7 +157,7 @@ export default async function HomePage() {
               <span className="text-[11px] font-bold text-primary">무료 계산기</span>
               <h2 className="mt-1 text-sm font-bold">HUG 보증보험 126% 판정</h2>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                공시가격 126% · 시세 90% 기준으로 내 보증금 가입 한도를 10초 만에 확인하세요.
+                공시가격 126% · 시세 90% 기준으로 내 보증금이 가입 한도 안인지 확인하세요.
               </p>
             </Link>
             <Link
@@ -187,7 +187,7 @@ export default async function HomePage() {
               <span className="text-[11px] font-bold text-primary">전환율 계산</span>
               <h2 className="mt-1 text-sm font-bold">전월세 전환율 · 반전세 계산기</h2>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                적정 월세·전세 환산, 대출 금리 비교와 반전세 협상 카톡 초안을 3초 만에 계산하세요.
+                적정 월세·전세 환산, 대출 금리 비교와 반전세 협상 카톡 초안까지 계산합니다.
               </p>
             </Link>
             <Link
@@ -217,14 +217,14 @@ export default async function HomePage() {
               <span className="text-[11px] font-bold text-primary">복비 · 환급</span>
               <h2 className="mt-1 text-sm font-bold">부동산 복비 상한 · 월세 세액공제</h2>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                5천만 미만 ×70 경감 포함 법정 복비 상한과 연말정산 월세 환급액을 3초 만에 계산하세요.
+                5천만 미만 ×70 경감 포함 법정 복비 상한과 연말정산 월세 환급액을 계산합니다.
               </p>
             </Link>
             <Link
               href="/demo/trust-card"
               className="rounded-xl border bg-background p-4 transition-colors hover:border-primary/50 hover:bg-primary/5"
             >
-              <span className="text-[11px] font-bold text-primary">특허 출원 중 10초 체험</span>
+              <span className="text-[11px] font-bold text-primary">특허 출원 중 · 체험</span>
               <h2 className="mt-1 text-sm font-bold">Trust Card · 즉시 회수 데모</h2>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 로그인 없이 최소공개 검증카드 발급·즉시 회수·근저당 자동 롤백을 체험해 보세요.
