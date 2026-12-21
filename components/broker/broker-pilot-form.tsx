@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { track } from '@/lib/analytics-client'
 import Link from 'next/link'
 import { CheckCircle2, Mail, ShieldCheck } from 'lucide-react'
 import {
@@ -60,6 +61,7 @@ export function BrokerPilotForm() {
         return
       }
 
+      track('waitlist_submitted', { properties: { interest: 'broker_pilot', surface: 'web' } })
       setSubmitted(true)
     } catch {
       setServerError('네트워크 연결을 확인한 뒤 다시 시도해주세요.')

@@ -70,6 +70,7 @@ describe('익명 전용 이벤트 판정', () => {
         'tester_invite_shown',
         'tool_result_viewed',
         'tool_cta_clicked',
+        'waitlist_submitted',
       ].sort()
     )
   })
