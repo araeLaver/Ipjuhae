@@ -27,6 +27,13 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://www.ipjuhae.com/check' },
 }
 
+const OTHER_TOOLS = [
+  { href: '/tools/hug-check', label: 'HUG 보증보험 한도' },
+  { href: '/tools/special-terms', label: '필수 특약' },
+  { href: '/tools/contract-day', label: '계약 당일 체크' },
+  { href: '/tools', label: '전체 보기' },
+]
+
 export default function CheckPage() {
   return (
     <div className="min-h-screen bg-background">
@@ -36,14 +43,6 @@ export default function CheckPage() {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(CHECK_TOOL_JSONLD) }}
         />
-        <div className="mx-auto mb-4 flex max-w-xl flex-wrap items-center gap-4 text-sm">
-          <a href="#candidates" className="font-semibold text-primary underline">저장한 후보 집 보기</a>
-          <Link href="/tools/hug-check" className="text-muted-foreground underline underline-offset-4 hover:text-primary">HUG 126% 보증보험 계산기</Link>
-          <Link href="/tools/special-terms" className="text-muted-foreground underline underline-offset-4 hover:text-primary">전세 필수 특약 생성기</Link>
-          <Link href="/tools/contract-day" className="text-muted-foreground underline underline-offset-4 hover:text-primary">계약 당일 체크시트</Link>
-          <Link href="/tools/rent-convert" className="text-muted-foreground underline underline-offset-4 hover:text-primary">전월세 전환율 계산기</Link>
-          <Link href="/demo/trust-card" className="text-muted-foreground underline underline-offset-4 hover:text-primary">특허 Trust Card 체험</Link>
-        </div>
         <ApexBackupNotice />
         <DepositRiskCheck />
 
@@ -58,6 +57,18 @@ export default function CheckPage() {
           >
             입주해 커뮤니티로 가기
           </Link>
+          {/* 다른 도구는 폼을 다 쓴 뒤에 보이도록 맨 아래 한 줄로 둔다. */}
+          <nav aria-label="다른 도구" className="mt-6 text-sm text-muted-foreground">
+            <span>다른 도구: </span>
+            {OTHER_TOOLS.map((tool, i) => (
+              <span key={tool.href}>
+                {i > 0 ? ' · ' : null}
+                <Link href={tool.href} className="underline underline-offset-4 hover:text-foreground">
+                  {tool.label}
+                </Link>
+              </span>
+            ))}
+          </nav>
         </div>
       </main>
     </div>

@@ -20,6 +20,8 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 function region(code = '1111010100') {
+  const opener = screen.queryByRole('button', { name: '시세를 모르면 실거래가로 찾기' })
+  if (opener) fireEvent.click(opener)
   fireEvent.click(screen.getByRole('button', { name: /주소로 지역 찾기|다시 고르기/ }))
   act(() => oncomplete({ bcode: code, sido: '서울', sigungu: code }))
 }
@@ -93,4 +95,13 @@ it('주소 변경 전 매매 응답은 새 검색의 목록과 loading을 변경
   await respond(1, { trades: [trades[1]] })
   expect(screen.getByText('B')).toBeInTheDocument()
   expect(screen.queryByText('A')).toBeNull()
+})
+
+it('starts as a one-line link so the form is not crowded, and folds back', () => {
+  render(<MarketPricePicker onPick={() => {}} />)
+  expect(screen.queryByRole('button', { name: /주소로 지역 찾기/ })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: '시세를 모르면 실거래가로 찾기' }))
+  expect(screen.getByRole('button', { name: /주소로 지역 찾기/ })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '접기' }))
+  expect(screen.getByRole('button', { name: '시세를 모르면 실거래가로 찾기' })).toBeTruthy()
 })

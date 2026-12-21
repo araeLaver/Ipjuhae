@@ -139,31 +139,44 @@ export function RegistryQuickImport({
 
   return (
     <section
-      className="rounded-lg border border-dashed border-primary/40 bg-primary/5 p-4"
+      // 닫혀 있을 때는 한 줄 링크로만 둔다. 점선·색 박스가 입력 폼과 경쟁하지 않게 한다.
+      className={open ? 'rounded-lg border p-4' : ''}
       aria-label="등기부등본 자동 채우기"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {open ? (
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-semibold text-foreground">등기부 자동 분석</p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-auto px-2 py-1 text-xs"
+            aria-expanded
+            onClick={() => setOpen(false)}
+          >
+            접기
+          </Button>
+        </div>
+      ) : (
         <div>
-          <p className="text-sm font-bold text-foreground">
-            등기부등본 읽기 어려우신가요?
-          </p>
-          <p className="text-xs text-muted-foreground">
-            을구 채권최고액 합계와 신탁·압류·가압류·경매 위험 신호를 자동으로 찾아드립니다.
+          <Button
+            type="button"
+            variant="link"
+            className="h-auto p-0 text-sm"
+            aria-expanded={false}
+            onClick={() => setOpen(true)}
+          >
+            등기부 자동 분석 열기
+          </Button>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            등기부 텍스트나 사진을 넣으면 채권최고액과 위험 신호를 찾아 아래 칸을 채웁니다.
           </p>
         </div>
-        <Button
-          type="button"
-          variant={open ? 'secondary' : 'outline'}
-          size="sm"
-          onClick={() => setOpen((v) => !v)}
-        >
-          {open ? '접기' : '등기부 자동 분석 열기'}
-        </Button>
-      </div>
+      )}
 
       {open ? (
-        <div className="mt-4 space-y-3 border-t border-primary/15 pt-4">
-          <div className="flex gap-2">
+        <div className="mt-4 space-y-3 border-t pt-4">
+          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               size="sm"
