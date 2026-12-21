@@ -5,6 +5,7 @@ import { ApexBackupNotice } from '@/components/apex-backup-notice'
 import { CANDIDATES_KEY, encodeCandidates } from '@/lib/check-candidates'
 import { QUESTION_KEY } from '@/lib/community-follow-up'
 import { CONTRACT_DAY_KEY } from '@/lib/contract-day'
+import { REGISTRY_BASELINE_KEY } from '@/lib/registry-diff'
 
 const candidate = {
   id: 'qa',
@@ -68,16 +69,27 @@ describe('ApexBackupNotice', () => {
   it.each([
     [CONTRACT_DAY_KEY, JSON.stringify(['before-1'])],
     [QUESTION_KEY, JSON.stringify(['11111111-1111-4111-8111-111111111111'])],
+    [
+      REGISTRY_BASELINE_KEY,
+      JSON.stringify({
+        version: 1,
+        checkedAt: '2026-12-01T03:00:00.000Z',
+        mortgageMaxManwon: 0,
+        flagCodes: [],
+      }),
+    ],
   ])('%s만 있으면 파일로 옮길 수 없다고 알린다', (key, value) => {
     localStorage.setItem(key, value)
     render(<ApexBackupNotice hostname="ipjuhae.com" />)
-    expect(notice()?.textContent).toContain('백업 파일에 들어가지 않습니다')
+    expect(notice()?.textContent).toContain('백업 파일에 들어가지')
+    expect(notice()?.textContent).toContain('등기부 비교 기준')
     expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('저장값이 손상돼도 화면이 깨지지 않는다', () => {
     localStorage.setItem(CANDIDATES_KEY, '{broken')
     localStorage.setItem(CONTRACT_DAY_KEY, '{broken')
+    localStorage.setItem(REGISTRY_BASELINE_KEY, '{broken')
     render(<ApexBackupNotice hostname="ipjuhae.com" />)
     expect(notice()).toBeNull()
   })
