@@ -58,7 +58,7 @@ export function HugCheckCalculator() {
         </h1>
         <p className="text-sm leading-relaxed text-muted-foreground">
           공시가격(126% 룰) 또는 KB시세·실거래가(90% 룰)와 선순위 채권을 넣어 전세보증보험
-          한도 안쪽인지 10초 만에 확인하세요.
+          한도 안쪽인지 확인하세요.
         </p>
       </header>
 

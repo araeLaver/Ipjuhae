@@ -83,7 +83,7 @@ const cases: Array<[string, ComponentType, () => void, string]> = [
       fireEvent.click(boxes[0])
       fireEvent.click(boxes[1])
     },
-    '보증금·등기부 10초 안전 진단 →',
+    '보증금·등기부 안전 진단 →',
   ],
 ]
 

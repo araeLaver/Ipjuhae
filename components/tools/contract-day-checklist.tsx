@@ -109,7 +109,7 @@ export function ContractDayChecklist() {
         </h1>
         <p className="text-sm leading-relaxed text-muted-foreground">
           부동산 계약금 송금 직전부터 잔금일 전입신고·확정일자·입주 익일 대항력 발생까지, 현장에서
-          하나씩 체크하면 보증금 사고의 90% 이상을 예방할 수 있습니다.
+          하나씩 체크하면 놓치기 쉬운 확인을 빠짐없이 챙길 수 있습니다.
         </p>
       </header>
 
@@ -295,7 +295,7 @@ export function ContractDayChecklist() {
           onClick={trackCta}
           className="rounded-md bg-primary px-4 py-2.5 font-semibold text-primary-foreground"
         >
-          보증금·등기부 10초 안전 진단 →
+          보증금·등기부 안전 진단 →
         </Link>
         <Link
           href="/tools/special-terms"
@@ -309,7 +309,7 @@ export function ContractDayChecklist() {
           onClick={trackCta}
           className="rounded-md border px-4 py-2.5 font-semibold text-primary"
         >
-          특허 Trust Card 10초 체험 →
+          특허 Trust Card 체험 →
         </Link>
       </div>
     </div>

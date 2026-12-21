@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: '임대차 재계약 5% 상한 · 계약갱신청구권 계산기 | 입주해',
     description:
-      '집주인이 5% 이상 인상을 요구할 때 법정 최대 보증금·월세와 정중한 통보 문자 초안을 3초 만에 계산하세요.',
+      '집주인이 5% 이상 인상을 요구할 때 법정 최대 보증금·월세와 정중한 통보 문자 초안을 만들어 보세요.',
     url: 'https://www.ipjuhae.com/tools/renewal-5pct',
     siteName: '입주해',
     locale: 'ko_KR',

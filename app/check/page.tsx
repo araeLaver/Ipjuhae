@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Header } from '@/components/layout/header'
 import { ApexBackupNotice } from '@/components/apex-backup-notice'
 import { DepositRiskCheck } from '@/components/deposit-risk-check'
 import { CHECK_TOOL_JSONLD } from '@/lib/seo-jsonld'
@@ -28,34 +29,37 @@ export const metadata: Metadata = {
 
 export default function CheckPage() {
   return (
-    <main className="min-h-screen bg-background px-4 py-10 sm:py-14">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(CHECK_TOOL_JSONLD) }}
-      />
-      <div className="mx-auto mb-4 flex max-w-xl flex-wrap items-center gap-4 text-sm">
-        <a href="#candidates" className="font-semibold text-primary underline">저장한 후보 집 보기</a>
-        <Link href="/tools/hug-check" className="text-muted-foreground underline underline-offset-4 hover:text-primary">HUG 126% 보증보험 계산기</Link>
-        <Link href="/tools/special-terms" className="text-muted-foreground underline underline-offset-4 hover:text-primary">전세 필수 특약 생성기</Link>
-        <Link href="/tools/contract-day" className="text-muted-foreground underline underline-offset-4 hover:text-primary">계약 당일 체크시트</Link>
-        <Link href="/tools/rent-convert" className="text-muted-foreground underline underline-offset-4 hover:text-primary">전월세 전환율 계산기</Link>
-        <Link href="/demo/trust-card" className="text-muted-foreground underline underline-offset-4 hover:text-primary">특허 Trust Card 체험</Link>
-      </div>
-      <ApexBackupNotice />
-      <DepositRiskCheck />
+    <div className="min-h-screen bg-background">
+      <Header />
+      <main className="px-4 py-10 sm:py-14">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(CHECK_TOOL_JSONLD) }}
+        />
+        <div className="mx-auto mb-4 flex max-w-xl flex-wrap items-center gap-4 text-sm">
+          <a href="#candidates" className="font-semibold text-primary underline">저장한 후보 집 보기</a>
+          <Link href="/tools/hug-check" className="text-muted-foreground underline underline-offset-4 hover:text-primary">HUG 126% 보증보험 계산기</Link>
+          <Link href="/tools/special-terms" className="text-muted-foreground underline underline-offset-4 hover:text-primary">전세 필수 특약 생성기</Link>
+          <Link href="/tools/contract-day" className="text-muted-foreground underline underline-offset-4 hover:text-primary">계약 당일 체크시트</Link>
+          <Link href="/tools/rent-convert" className="text-muted-foreground underline underline-offset-4 hover:text-primary">전월세 전환율 계산기</Link>
+          <Link href="/demo/trust-card" className="text-muted-foreground underline underline-offset-4 hover:text-primary">특허 Trust Card 체험</Link>
+        </div>
+        <ApexBackupNotice />
+        <DepositRiskCheck />
 
-      <div className="mx-auto mt-10 w-full max-w-xl border-t pt-6">
-        <p className="text-sm text-muted-foreground">
-          계약 전에 확인할 것을 순서대로 정리해 두었습니다. 등기부 읽는 법 12편, 임대인이 확인할 것
-          6편.
-        </p>
-        <Link
-          href="/community"
-          className="mt-3 inline-block text-sm font-semibold text-primary underline underline-offset-4"
-        >
-          입주해 커뮤니티로 가기
-        </Link>
-      </div>
-    </main>
+        <div className="mx-auto mt-10 w-full max-w-xl border-t pt-6">
+          <p className="text-sm text-muted-foreground">
+            계약 전에 확인할 것을 순서대로 정리해 두었습니다. 등기부 읽는 법 12편, 임대인이 확인할 것
+            6편.
+          </p>
+          <Link
+            href="/community"
+            className="mt-3 inline-block text-sm font-semibold text-primary underline underline-offset-4"
+          >
+            입주해 커뮤니티로 가기
+          </Link>
+        </div>
+      </main>
+    </div>
   )
 }

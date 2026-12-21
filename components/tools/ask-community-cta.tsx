@@ -43,7 +43,7 @@ export function AskCommunityCta({
           className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border bg-background px-4 py-2 text-xs sm:text-sm font-semibold hover:bg-muted"
         >
           <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
-          등기부·보증금 10초 점검
+          등기부·보증금 점검
         </Link>
         <Link
           href="/broker"

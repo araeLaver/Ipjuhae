@@ -137,7 +137,7 @@ export function RentConvertCalculator() {
         </h1>
         <p className="text-sm leading-relaxed text-muted-foreground">
           전세를 반전세·월세로 낮출 때 적정 월세가 얼마인지, 월세를 전세로 환산하면 얼마짜리 집인지
-          법정 상한 전환율과 내 전세대출 금리 기준으로 3초 만에 비교하세요.
+          법정 상한 전환율과 내 전세대출 금리 기준으로 비교하세요.
         </p>
       </header>
 
@@ -422,7 +422,7 @@ export function RentConvertCalculator() {
           onClick={trackCta}
           className="rounded-md bg-primary px-4 py-2.5 font-semibold text-primary-foreground"
         >
-          이 보증금 깡통전세 위험 10초 진단 →
+          이 보증금 깡통전세 위험 진단 →
         </Link>
         <Link
           href="/tools/hug-check"
