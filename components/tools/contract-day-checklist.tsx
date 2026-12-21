@@ -13,11 +13,38 @@ import {
 } from '@/lib/contract-day'
 import { RegistryAlertCta } from '@/components/tools/registry-alert-cta'
 import { useToolTracking } from '@/hooks/use-tool-tracking'
+import { downloadBalanceDayIcs, isValidIsoDate } from '@/lib/calendar-ics'
+import { loadRegistryBaseline, type StoredBaseline } from '@/lib/registry-diff'
 
 export function ContractDayChecklist() {
   const [checkedIds, setCheckedIds] = useState<string[]>([])
   const [notice, setNotice] = useState('')
   const { markUsed, trackCta } = useToolTracking('contract_day', true)
+  // 잔금일과 등기부 기준. 잔금일은 저장하지 않고, 측정 이벤트도 보내지 않는다.
+  const [balanceDate, setBalanceDate] = useState('')
+  const [icsNotice, setIcsNotice] = useState('')
+  const [baseline, setBaseline] = useState<StoredBaseline>({ snapshot: null, corrupted: false })
+
+  useEffect(() => {
+    try {
+      setBaseline(loadRegistryBaseline(window.localStorage))
+    } catch {
+      // 저장소를 쓸 수 없으면 기준이 없는 것으로 본다
+    }
+  }, [])
+
+  function downloadIcs() {
+    if (!isValidIsoDate(balanceDate)) {
+      setIcsNotice('잔금일을 먼저 골라 주세요.')
+      return
+    }
+    try {
+      downloadBalanceDayIcs(balanceDate)
+      setIcsNotice('캘린더 파일을 내려받았습니다. 파일을 열어 캘린더에 추가하세요.')
+    } catch {
+      setIcsNotice('캘린더 파일을 만들지 못했습니다. 다른 브라우저에서 다시 시도해 주세요.')
+    }
+  }
 
   useEffect(() => {
     try {
@@ -185,6 +212,78 @@ export function ContractDayChecklist() {
           </Card>
         )
       })}
+
+      <Card
+        className="space-y-3 p-5 print:hidden sm:p-6"
+        role="region"
+        aria-label="잔금일 등기부 다시 확인"
+      >
+        <div>
+          <h2 className="text-base font-bold">잔금일에 등기부 다시 확인하기</h2>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            계약 뒤 잔금일 사이에 근저당이나 가압류가 새로 생길 수 있습니다. 잔금일을 캘린더에 넣어
+            두고, 그날 등기부를 새로 떼어 직접 확인하세요. 입주해는 등기부를 자동으로 조회하지
+            않습니다.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="space-y-1 text-xs font-semibold">
+            <span className="block">잔금일</span>
+            <input
+              type="date"
+              value={balanceDate}
+              onChange={(e) => {
+                setBalanceDate(e.target.value)
+                setIcsNotice('')
+              }}
+              className="h-9 rounded-md border bg-background px-2 text-sm"
+            />
+          </label>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={!isValidIsoDate(balanceDate)}
+            onClick={downloadIcs}
+          >
+            캘린더 파일(.ics) 받기
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          잔금일 종일 일정과 전날 오전 9시 알림이 들어갑니다. 주소나 금액은 넣지 않습니다.
+        </p>
+        {icsNotice ? (
+          <p role="status" className="text-xs font-semibold text-primary">
+            {icsNotice}
+          </p>
+        ) : null}
+
+        <div className="rounded-lg border bg-muted/40 p-3 text-xs leading-relaxed">
+          {baseline.snapshot ? (
+            <p>
+              {new Date(baseline.snapshot.checkedAt).toLocaleDateString('ko-KR')}에 저장한 계약 전
+              기준이 있습니다. 잔금일에 새로 뗀 등기부를 보증금 진단에서 다시 분석하고 ‘기준과
+              비교’를 누르세요.
+            </p>
+          ) : baseline.corrupted ? (
+            <p>
+              저장된 계약 전 기준을 읽지 못했습니다. 보증금 진단에서 계약 전 등기부를 다시 분석해
+              저장해 주세요.
+            </p>
+          ) : (
+            <p>
+              아직 계약 전 기준이 없습니다. 보증금 진단에서 등기부를 분석한 뒤 ‘계약 전 기준으로
+              저장’을 눌러 두면, 잔금일에 새 등기부와 비교할 수 있습니다.
+            </p>
+          )}
+          <Link href="/check" className="mt-2 inline-block font-semibold text-primary underline underline-offset-4">
+            {baseline.snapshot ? '새 등기부로 기준과 비교하기 →' : '등기부 분석하고 기준 저장하기 →'}
+          </Link>
+          <p className="mt-2 text-muted-foreground">
+            비교 결과와 상관없이 원본 등기부를 꼭 직접 확인하세요.
+          </p>
+        </div>
+      </Card>
 
       <div className="print:hidden">
         <RegistryAlertCta sourceTag="contract_day" />
