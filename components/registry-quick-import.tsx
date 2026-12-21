@@ -424,7 +424,8 @@ function RegistryDiffResult({
         ) : null}
         {diff.mortgageChange === 'cleared' ? (
           <li>
-            채권최고액 합계가 0원이 됐습니다 ({before} → 0원). 근저당이 말소된 것으로 읽혔습니다.
+            이번 등기부에서 채권최고액을 찾지 못했습니다 ({before} → 0원). 근저당이 말소됐을 수도
+            있지만 분석이 놓쳤을 수도 있습니다. 을구의 말소 기재를 원본에서 꼭 확인하세요.
           </li>
         ) : null}
         {diff.addedFlags.length > 0 ? (

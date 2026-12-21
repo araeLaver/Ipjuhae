@@ -76,12 +76,12 @@ describe('RegistryQuickImport 등기부 재확인', () => {
     expect(result).not.toContain('안전')
   })
 
-  it('근저당이 말소되면 0원이 됐다고 알린다', () => {
+  it('채권최고액이 0원이 되면 말소 여부를 원본에서 확인하라고 알린다', () => {
     setup()
     analyze(BEFORE)
     fireEvent.click(screen.getByRole('button', { name: '계약 전 기준으로 저장' }))
     analyze('【을구】 1 근저당권말소 채권최고액 금 120,000,000원 (말소됨)')
-    expect(compare().getByRole('status').textContent).toContain('0원이 됐습니다')
+    expect(compare().getByRole('status').textContent).toContain('채권최고액을 찾지 못했습니다')
   })
 
   it('달라진 게 없어도 안전하다고 하지 않는다', () => {
