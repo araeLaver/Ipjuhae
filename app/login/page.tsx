@@ -12,7 +12,6 @@ import { Header } from '@/components/layout/header'
 import { Mail, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { SocialLoginButtons } from '@/components/auth/social-login-buttons'
-import { createBrowserClient } from '@/lib/supabase'
 import { safeRedirectPath } from '@/lib/safe-redirect'
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -24,6 +23,13 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid_provider: '지원하지 않는 로그인 방식입니다.',
   email_exists: '이미 이메일로 가입된 계정이 있습니다. 이메일로 로그인해주세요.',
   state_mismatch: '보안 검증에 실패했습니다. 다시 시도해주세요.',
+  // /api/auth/magic-link 에서 돌아온 경우
+  magic_missing_token: '로그인 링크가 올바르지 않습니다. 새 링크를 받아 주세요.',
+  magic_invalid_token: '로그인 링크가 올바르지 않습니다. 새 링크를 받아 주세요.',
+  magic_token_used: '이미 사용한 로그인 링크입니다. 새 링크를 받아 주세요.',
+  magic_token_expired: '로그인 링크가 만료되었습니다(15분). 새 링크를 받아 주세요.',
+  magic_user_creation_failed: '계정을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.',
+  magic_server_error: '서버 오류가 발생했습니다. 다시 시도해주세요.',
 }
 
 const RESEND_COOLDOWN_SEC = 60
@@ -83,18 +89,18 @@ function LoginContent() {
 
   const sendMagicLink = useCallback(
     async (email: string) => {
-      const supabase = createBrowserClient()
-      // 목적지를 콜백 주소에 실어 보낸다. 메일을 열 때는 원래 페이지의 쿼리스트링이
-      // 남아 있지 않으므로 여기서 넘기지 않으면 복귀 경로가 사라진다.
-      const callback = new URL('/auth/callback', window.location.origin)
-      if (redirectTo) callback.searchParams.set('redirect', redirectTo)
-      const { error } = await supabase.auth.signInWithOtp({
-        email,
-        options: {
-          emailRedirectTo: callback.toString(),
-        },
+      // 운영에는 Supabase 설정이 없어 예전 방식(signInWithOtp)은 항상 실패했다.
+      // 자체 서버 경로(토큰은 DB, 메일은 lib/email)로 보낸다.
+      // 목적지를 함께 보낸다. 메일을 열 때는 원래 페이지의 쿼리스트링이 남아 있지 않다.
+      const response = await fetch('/api/auth/magic-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(redirectTo ? { email, redirect: redirectTo } : { email }),
       })
-      if (error) throw error
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}))
+        throw new Error(data?.error || '로그인 링크를 보내지 못했습니다. 잠시 후 다시 시도해 주세요.')
+      }
     },
     [redirectTo]
   )
