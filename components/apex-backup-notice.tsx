@@ -6,6 +6,7 @@ import { CANDIDATES_KEY, decodeCandidates } from '@/lib/check-candidates'
 import { downloadCandidates } from '@/lib/candidate-download'
 import { QUESTION_KEY, readQuestions } from '@/lib/community-follow-up'
 import { CONTRACT_DAY_KEY } from '@/lib/contract-day'
+import { decodeRegistrySnapshot, REGISTRY_BASELINE_KEY } from '@/lib/registry-diff'
 
 const APEX_HOST = 'ipjuhae.com'
 const RESTORE_URL = 'https://www.ipjuhae.com/check#candidates'
@@ -32,7 +33,10 @@ function readSavedRecords(): SavedRecords {
       has(() => {
         const ids = JSON.parse(localStorage.getItem(CONTRACT_DAY_KEY) ?? '[]')
         return Array.isArray(ids) && ids.length > 0
-      }),
+      }) ||
+      has(
+        () => decodeRegistrySnapshot(localStorage.getItem(REGISTRY_BASELINE_KEY)) !== null,
+      ),
   }
 }
 
@@ -110,8 +114,8 @@ export function ApexBackupNotice({ hostname }: { hostname?: string }) {
       )}
       {saved.others && (
         <p>
-          계약 당일 체크와 내 질문 목록은 백업 파일에 들어가지 않습니다. 필요한
-          내용은 미리 적어두세요.
+          계약 당일 체크, 내 질문 목록, 등기부 비교 기준은 백업 파일에 들어가지
+          않습니다. 필요한 내용은 미리 적어두세요.
         </p>
       )}
       {error && <p role="alert">{error}</p>}
