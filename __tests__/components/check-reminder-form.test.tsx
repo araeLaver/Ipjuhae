@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { CheckReminderForm } from '@/components/check-reminder-form'
+import { CheckReminderForm, CheckReminderNotice } from '@/components/check-reminder-form'
 
 afterEach(() => {
   cleanup()
@@ -54,12 +54,15 @@ describe('잔금일 전날 알림 신청', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('잠시 후 다시 시도해 주세요.')
   })
 
-  it('취소 링크로 돌아오면 취소됐다고 알린다', async () => {
+  it('취소 링크로 돌아오면 결과 없이도(기능이 꺼져 있어도) 취소됐다고 알린다', async () => {
     window.history.replaceState(null, '', '/check?reminder=cancelled')
-    stubFetch(true)
-    render(<CheckReminderForm />)
-    await screen.findByText('잔금일 전날 알림 받기')
-    expect(screen.getByText(/잔금일 알림을 취소했습니다/)).toBeInTheDocument()
+    render(<CheckReminderNotice />)
+    expect(await screen.findByRole('status')).toHaveTextContent('잔금일 알림을 취소했습니다')
     window.history.replaceState(null, '', '/')
+  })
+
+  it('쿼리가 없으면 안내를 보이지 않는다', () => {
+    const { container } = render(<CheckReminderNotice />)
+    expect(container.innerHTML).toBe('')
   })
 })

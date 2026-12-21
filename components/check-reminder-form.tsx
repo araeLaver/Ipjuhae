@@ -19,11 +19,8 @@ export function CheckReminderForm() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
-  // 메일의 "알림 취소" 링크를 누르고 돌아온 경우
-  const [cancelled, setCancelled] = useState(false)
 
   useEffect(() => {
-    setCancelled(new URLSearchParams(window.location.search).get('reminder') === 'cancelled')
     let alive = true
     fetch('/api/check-reminders')
       .then((res) => (res.ok ? res.json() : null))
@@ -63,9 +60,7 @@ export function CheckReminderForm() {
     }
   }
 
-  if (!enabled) {
-    return cancelled ? <p role="status" className="text-sm text-muted-foreground">잔금일 알림을 취소했습니다.</p> : null
-  }
+  if (!enabled) return null
 
   if (done) {
     return (
@@ -80,7 +75,6 @@ export function CheckReminderForm() {
 
   return (
     <section aria-labelledby="check-reminder-title" className="space-y-3 rounded-xl border p-4">
-      {cancelled ? <p role="status" className="text-xs text-muted-foreground">잔금일 알림을 취소했습니다. 신청 정보는 지웠습니다.</p> : null}
       <div>
         <h3 id="check-reminder-title" className="text-sm font-bold">잔금일 전날 알림 받기</h3>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -112,4 +106,22 @@ export function CheckReminderForm() {
       </form>
     </section>
   )
+}
+
+/**
+ * 메일의 "알림 취소" 링크를 누르고 /check?reminder=cancelled 로 돌아왔을 때의 안내.
+ * 결과 화면 밖(점검 칸 위)에 둔다. 돌아온 직후에는 결과가 없기 때문이다.
+ */
+export function CheckReminderNotice() {
+  const [state, setState] = useState<string | null>(null)
+  useEffect(() => {
+    setState(new URLSearchParams(window.location.search).get('reminder'))
+  }, [])
+  if (state === 'cancelled') {
+    return <p role="status" className="rounded-lg border px-4 py-3 text-sm">잔금일 알림을 취소했습니다. 신청 정보는 지웠습니다.</p>
+  }
+  if (state === 'error') {
+    return <p role="alert" className="rounded-lg border px-4 py-3 text-sm">알림을 취소하지 못했습니다. 잠시 후 메일의 링크를 다시 눌러 주세요.</p>
+  }
+  return null
 }

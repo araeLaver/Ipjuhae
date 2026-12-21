@@ -21,7 +21,7 @@ import { CheckCandidates } from '@/components/check-candidates'
 import { MarketPricePicker } from '@/components/market-price-picker'
 import { RegistryQuickImport } from '@/components/registry-quick-import'
 import { ResultShareCard } from '@/components/result-share-card'
-import { CheckReminderForm } from '@/components/check-reminder-form'
+import { CheckReminderForm, CheckReminderNotice } from '@/components/check-reminder-form'
 import { track } from '@/lib/analytics-client'
 import { depositGuidePath } from '@/lib/check-activation'
 import { getAttribution } from '@/lib/attribution'
@@ -142,6 +142,8 @@ export function DepositRiskCheck() {
           등기부와 시세에서 읽은 숫자를 넣으면 계산해 드립니다. 넣으신 숫자는 서버로 보내지 않습니다.
         </p>
       </header>
+
+      <CheckReminderNotice />
 
       <Card className="space-y-5 p-5 sm:p-6">
         <RegistryQuickImport
