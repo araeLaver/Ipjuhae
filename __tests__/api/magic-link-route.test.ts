@@ -69,10 +69,13 @@ describe('GET /api/auth/magic-link', () => {
       vi.mocked(query).mockResolvedValueOnce([])
       vi.mocked(generateToken).mockReturnValue('jwt-token')
       vi.mocked(setAuthCookie).mockResolvedValue(undefined)
-      const req = new NextRequest(`http://localhost/api/auth/magic-link?token=t&redirect=${encodeURIComponent(redirect)}`)
+      // 운영 서버 뒤에서는 요청 주소가 내부 주소로 들어온다. 응답은 공개 주소여야 한다.
+      vi.stubEnv('NEXT_PUBLIC_BASE_URL', 'https://www.example.test')
+      const req = new NextRequest(`https://0.0.0.0:8000/api/auth/magic-link?token=t&redirect=${encodeURIComponent(redirect)}`)
       const res = await GET(req)
+      vi.unstubAllEnvs()
       const location = new URL(res.headers.get('location')!)
-      expect(location.origin).toBe('http://localhost')
+      expect(location.origin).toBe('https://www.example.test')
       expect(location.pathname + location.search).toBe(want)
     }
   })

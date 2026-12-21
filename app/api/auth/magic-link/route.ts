@@ -6,7 +6,7 @@ import { generateToken, setAuthCookie } from '@/lib/auth'
 import { sendMagicLink } from '@/lib/email'
 import { emailSchema } from '@/lib/validations'
 import { User } from '@/types/database'
-import { normalizeBaseUrl } from '@/lib/base-url'
+import { getBaseUrl, normalizeBaseUrl } from '@/lib/base-url'
 import { safeRedirectPath } from '@/lib/safe-redirect'
 
 const requestBodySchema = z.object({
@@ -84,12 +84,14 @@ export async function POST(request: NextRequest) {
 
 // GET /api/auth/magic-link?token=xxx — 토큰 검증 + JWT 발급
 export async function GET(request: NextRequest) {
+  // 운영 서버 뒤에서는 request.url 이 내부 주소(0.0.0.0:8000)일 수 있다. /auth/callback 처럼 공개 주소를 쓴다.
+  const origin = getBaseUrl()
   try {
     const { searchParams } = new URL(request.url)
     const token = searchParams.get('token')
 
     if (!token) {
-      return NextResponse.redirect(new URL('/auth/login?error=missing_token', request.url))
+      return NextResponse.redirect(new URL('/auth/login?error=missing_token', origin))
     }
 
     const magicToken = await queryOne<MagicLinkToken>(
@@ -99,15 +101,15 @@ export async function GET(request: NextRequest) {
     )
 
     if (!magicToken) {
-      return NextResponse.redirect(new URL('/auth/login?error=invalid_token', request.url))
+      return NextResponse.redirect(new URL('/auth/login?error=invalid_token', origin))
     }
 
     if (magicToken.used) {
-      return NextResponse.redirect(new URL('/auth/login?error=token_used', request.url))
+      return NextResponse.redirect(new URL('/auth/login?error=token_used', origin))
     }
 
     if (new Date(magicToken.expires_at) < new Date()) {
-      return NextResponse.redirect(new URL('/auth/login?error=token_expired', request.url))
+      return NextResponse.redirect(new URL('/auth/login?error=token_expired', origin))
     }
 
     // 토큰 사용 처리
@@ -136,7 +138,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (!user) {
-      return NextResponse.redirect(new URL('/auth/login?error=user_creation_failed', request.url))
+      return NextResponse.redirect(new URL('/auth/login?error=user_creation_failed', origin))
     }
 
     const jwtToken = generateToken(user.id, user.user_type)
@@ -148,9 +150,9 @@ export async function GET(request: NextRequest) {
       (user.user_type === 'landlord' ? '/landlord' :
       user.user_type === 'admin' ? '/admin' : '/profile')
 
-    return NextResponse.redirect(new URL(destination, request.url))
+    return NextResponse.redirect(new URL(destination, origin))
   } catch (error) {
     logger.error('Magic link GET error', { error })
-    return NextResponse.redirect(new URL('/auth/login?error=server_error', request.url))
+    return NextResponse.redirect(new URL('/auth/login?error=server_error', origin))
   }
 }
