@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { track } from '@/lib/analytics-client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
@@ -76,6 +77,7 @@ export function RegistryAlertCta({
         typeof data?.count === 'number' && data.count > 0
           ? ` (현재 ${data.count.toLocaleString('ko-KR')}명 대기 중)`
           : ''
+      track('waitlist_submitted', { properties: { interest: 'registry_alert', surface: 'web' } })
       setDoneMessage(`사전 알림 신청이 완료되었습니다${countText}. 정식 오픈 시 무료 베타 혜택을 안내해 드립니다.`)
       setEmail('')
     } catch {

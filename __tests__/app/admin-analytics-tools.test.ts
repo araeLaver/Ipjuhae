@@ -45,3 +45,27 @@ it('도구 집계만 실패하면 0건으로 보이지 않고 나머지 화면�
   expect(html).not.toContain('복비 계산기')
   expect(html).toContain('전체 이벤트 누적')
 })
+
+it('탭 세션 전환율과 사전 신청 제출을 비율과 분수로 보여준다', async () => {
+  query.mockImplementation(async (sql: string) => {
+    if (sql.includes('WITH s AS')) return [{ sessions: '200', started: '100', result: '80', saved: '20', returning: '50' }]
+    if (sql.includes("'waitlist_submitted'")) return [{ interest: 'broker_pilot', count: '3' }]
+    return []
+  })
+  const html = renderToStaticMarkup(await AdminAnalyticsPage())
+  expect(html).toContain('탭 세션 기준 전환율')
+  expect(html).toContain('80%')
+  expect(html).toContain('80 / 100')
+  expect(html).toContain('25%')
+  expect(html).toContain('중개사 파일럿 신청 · 3건')
+})
+
+it('세션 집계가 실패하면 0으로 보이지 않고 알린다', async () => {
+  query.mockImplementation(async (sql: string) => {
+    if (sql.includes('WITH s AS')) throw new Error('offline')
+    return []
+  })
+  const html = renderToStaticMarkup(await AdminAnalyticsPage())
+  expect(html).toContain('세션 집계를 불러오지 못했습니다')
+})
+
