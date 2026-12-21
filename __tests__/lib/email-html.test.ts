@@ -77,7 +77,7 @@ describe('메일 HTML 이스케이프', () => {
     await sendDocumentStatusEmail(TO, EVIL, 'rejected', '<img src=x> 사진 & 이름 확인')
 
     const { doc, text } = sentEmail()
-    expect(hrefs(doc)).toEqual([`${BASE_URL}/profile/verifications`])
+    expect(hrefs(doc)).toEqual([`${BASE_URL}/profile/verification`])
     expect(doc.querySelector('img')).toBeNull()
     expect(doc.querySelector('h1')?.textContent).toContain(EVIL)
     expect(doc.body.textContent).toContain('<img src=x> 사진 & 이름 확인')

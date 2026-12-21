@@ -350,7 +350,7 @@ export async function sendDocumentStatusEmail(
         <p>안녕하세요!</p>
         <p>제출하신 <strong>${escapeHtml(typeLabel)}</strong>가 ${isApproved ? '승인되었습니다.' : '반려되었습니다.'}</p>
         ${!isApproved && reason ? `<p style="color: #dc2626;"><strong>반려 사유:</strong> ${escapeHtml(reason)}</p>` : ''}
-        <a href="${escapeHtml(buildUrl('profile/verifications'))}"
+        <a href="${escapeHtml(buildUrl('profile/verification'))}"
            style="display: inline-block; background: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; margin-top: 16px;">
           인증 현황 확인
         </a>
