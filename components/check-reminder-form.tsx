@@ -72,7 +72,7 @@ export function CheckReminderForm() {
       <section role="status" className="rounded-xl border p-4 text-sm">
         <p className="font-semibold">잔금일 전날 알림을 신청했습니다.</p>
         <p className="mt-1 text-muted-foreground">
-          알림은 한 번만 보내고, 보낸 뒤 이메일 주소를 지웁니다. 메일 아래의 링크로 언제든 취소할 수 있습니다.
+          확인 메일을 보냈습니다. 그 메일의 링크로 언제든 취소할 수 있습니다. 알림은 한 번만 보내고, 보낸 뒤 이메일 주소를 지웁니다.
         </p>
       </section>
     )

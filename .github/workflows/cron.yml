@@ -8,6 +8,8 @@ on:
     - cron: '0 18 * * *'
     # Expire stale references: every day at 03:15 KST (18:15 UTC).
     - cron: '15 18 * * *'
+    # Balance-day reminders retry: every day at 09:00 KST (00:00 UTC). First run is 03:00 KST.
+    - cron: '0 0 * * *'
   workflow_dispatch:
     inputs:
       target:
@@ -157,6 +159,7 @@ jobs:
     name: Send balance-day registry reminders
     if: >-
       github.event.schedule == '0 18 * * *' ||
+      github.event.schedule == '0 0 * * *' ||
       (github.event_name == 'workflow_dispatch' && inputs.target == 'check-reminders')
     runs-on: ubuntu-latest
     environment: production

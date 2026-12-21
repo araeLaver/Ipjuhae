@@ -38,15 +38,39 @@ export function validateReminderInput(body: unknown, now: Date = new Date()): Re
   return { ok: true, email: email.data.toLowerCase(), balanceDay: day }
 }
 
-/** 같은 이메일·같은 날짜는 한 번만 저장한다. 해지 토큰은 무작위 값이다. */
-export async function saveReminder(email: string, balanceDay: string): Promise<void> {
+/**
+ * 같은 이메일·같은 날짜는 한 번만 저장한다. 해지 토큰은 무작위 값이다.
+ * 새로 저장했을 때만 토큰을 돌려준다(이미 있으면 null — 확인 메일을 다시 보내지 않는다).
+ */
+export async function saveReminder(email: string, balanceDay: string): Promise<string | null> {
   const token = randomBytes(24).toString('base64url')
-  await query(
+  const rows = await query<{ cancel_token: string }>(
     `INSERT INTO check_reminders (email, remind_on, cancel_token)
      VALUES ($1, ($2::date - 1), $3)
-     ON CONFLICT (email, remind_on) DO NOTHING`,
+     ON CONFLICT (email, remind_on) DO NOTHING
+     RETURNING cancel_token`,
     [email, balanceDay, token]
   )
+  return rows[0]?.cancel_token ?? null
+}
+
+/** 신청 직후 확인 메일. 알림 전에도 취소할 수 있게 취소 링크를 담는다. */
+export function confirmationEmail(baseUrl: string, token: string, balanceDay: string) {
+  const cancelUrl = `${baseUrl}/api/check-reminders/cancel?token=${token}`
+  const text = [
+    `잔금일(${balanceDay}) 전날, 등기부를 다시 확인하라는 메일을 한 번 보내 드립니다.`,
+    '알림을 보낸 뒤에는 이메일 주소를 지웁니다.',
+    '',
+    `신청하지 않았거나 받고 싶지 않으면: ${cancelUrl}`,
+  ].join('\n')
+  const html = `
+    <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; color: #262220;">
+      <h2 style="margin:0 0 12px;">잔금일 알림을 신청했습니다</h2>
+      <p>잔금일(${balanceDay}) 전날, 등기부를 다시 확인하라는 메일을 한 번 보내 드립니다.</p>
+      <p>알림을 보낸 뒤에는 이메일 주소를 지웁니다.</p>
+      <p style="margin-top:24px;color:#8a817a;font-size:12px;">신청하지 않았거나 받고 싶지 않으면 <a href="${cancelUrl}" style="color:#8a817a;">알림 취소</a></p>
+    </div>`
+  return { subject: '[입주해] 잔금일 알림을 신청했습니다', text, html }
 }
 
 export async function cancelReminder(token: string): Promise<boolean> {
@@ -90,29 +114,45 @@ export function reminderEmail(baseUrl: string, token: string) {
   return { subject: '[입주해] 내일 잔금일, 등기부를 다시 확인하세요', text, html }
 }
 
-/** 오늘(서울 기준) 보낼 알림을 보내고 지운다. 실패한 행은 남겨 다음 실행에서 다시 시도한다. */
+const BATCH = 500
+
+/**
+ * 오늘(서울 기준) 보낼 알림을 보내고 지운다.
+ * 실패한 행은 남긴다. cron 이 같은 날 03:00·09:00 KST 두 번 돌므로 두 번째 실행에서 다시 시도한다.
+ * 날짜가 지난 행(잔금일 당일 이후)은 보내지 않고 지운다.
+ */
 export async function dispatchDueReminders(baseUrl: string, now: Date = new Date()) {
   const today = seoulDate(now)
-  // 서버가 하루 이상 멈췄다면 날짜가 지난 행은 보내지 않고 지운다(잔금일이 이미 지났다).
   await query(`DELETE FROM check_reminders WHERE remind_on < $1::date`, [today])
-  const due = await query<DueRow>(
-    `SELECT id, email, cancel_token FROM check_reminders WHERE remind_on = $1::date LIMIT 500`,
-    [today]
-  )
   let sent = 0
   let failed = 0
-  for (const row of due) {
-    const mail = reminderEmail(baseUrl, row.cancel_token)
-    const result = await sendEmail({ to: row.email, ...mail, idempotencyKey: `check-reminder-${row.id}` }).catch((error) => {
-      logger.error('[check-reminders] send failed', { error })
-      return { success: false as const }
-    })
-    if (result.success) {
-      await query(`DELETE FROM check_reminders WHERE id = $1`, [row.id])
-      sent++
-    } else {
-      failed++
+  let total = 0
+  // id 순서로 끝까지 읽는다. 실패한 행이 남아도 같은 행을 다시 읽지 않는다.
+  let after = '00000000-0000-0000-0000-000000000000'
+  for (;;) {
+    const due = await query<DueRow>(
+      `SELECT id, email, cancel_token FROM check_reminders
+       WHERE remind_on = $1::date AND id > $2::uuid
+       ORDER BY id LIMIT ${BATCH}`,
+      [today, after]
+    )
+    if (due.length === 0) break
+    total += due.length
+    after = due[due.length - 1].id
+    for (const row of due) {
+      const mail = reminderEmail(baseUrl, row.cancel_token)
+      const result = await sendEmail({ to: row.email, ...mail, idempotencyKey: `check-reminder-${row.id}` }).catch((error) => {
+        logger.error('[check-reminders] send failed', { error })
+        return { success: false as const }
+      })
+      if (result.success) {
+        await query(`DELETE FROM check_reminders WHERE id = $1`, [row.id])
+        sent++
+      } else {
+        failed++
+      }
     }
+    if (due.length < BATCH) break
   }
-  return { date: today, due: due.length, sent, failed }
+  return { date: today, due: total, sent, failed }
 }

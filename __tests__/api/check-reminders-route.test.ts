@@ -8,6 +8,8 @@ vi.mock('@/lib/check-reminders', async (importOriginal) => ({
   saveReminder, cancelReminder, dispatchDueReminders,
 }))
 vi.mock('@/lib/db', () => ({ query: vi.fn() }))
+const { sendEmail } = vi.hoisted(() => ({ sendEmail: vi.fn() }))
+vi.mock('@/lib/email', () => ({ sendEmail }))
 
 import { GET as enabledGET, POST } from '@/app/api/check-reminders/route'
 import { GET as cancelGET } from '@/app/api/check-reminders/cancel/route'
@@ -26,7 +28,8 @@ function future(days: number) {
 }
 
 beforeEach(() => {
-  saveReminder.mockReset(); cancelReminder.mockReset(); dispatchDueReminders.mockReset()
+  saveReminder.mockReset(); cancelReminder.mockReset(); dispatchDueReminders.mockReset(); sendEmail.mockReset()
+  sendEmail.mockResolvedValue({ success: true })
 })
 afterEach(() => vi.unstubAllEnvs())
 
@@ -42,6 +45,16 @@ describe('신청', () => {
     const res = await post({ email: 'a@b.co', balanceDay: future(5), consent: true, depositManwon: 30000 })
     expect(res.status).toBe(200)
     expect(saveReminder).toHaveBeenCalledWith('a@b.co', future(5))
+  })
+
+  it('새로 저장됐을 때만 취소 링크가 든 확인 메일을 보내고, 메일이 실패해도 신청은 성공', async () => {
+    vi.stubEnv('CHECK_REMINDERS_ENABLED', 'true')
+    saveReminder.mockResolvedValueOnce('tok123').mockResolvedValueOnce(null)
+    sendEmail.mockRejectedValueOnce(new Error('down'))
+    expect((await post({ email: 'a@b.co', balanceDay: future(5), consent: true })).status).toBe(200)
+    expect(sendEmail.mock.calls[0][0].text).toContain('/api/check-reminders/cancel?token=tok123')
+    expect((await post({ email: 'a@b.co', balanceDay: future(5), consent: true })).status).toBe(200)
+    expect(sendEmail).toHaveBeenCalledTimes(1)
   })
 
   it('동의가 없으면 400', async () => {

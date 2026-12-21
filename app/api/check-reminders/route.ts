@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server'
 import { logger } from '@/lib/logger'
 import { getClientIp, rateLimit } from '@/lib/rate-limit'
-import { saveReminder, validateReminderInput } from '@/lib/check-reminders'
+import { confirmationEmail, saveReminder, validateReminderInput } from '@/lib/check-reminders'
+import { sendEmail } from '@/lib/email'
+import { getBaseUrl } from '@/lib/base-url'
 import { checkRemindersEnabled } from '@/lib/check-reminders-flag'
 
 // GET /api/check-reminders — 화면이 기능 켜짐 여부만 묻는다.
@@ -22,7 +24,14 @@ export async function POST(request: Request) {
   const input = validateReminderInput(body)
   if (!input.ok) return NextResponse.json({ error: input.error }, { status: 400 })
   try {
-    await saveReminder(input.email, input.balanceDay)
+    const token = await saveReminder(input.email, input.balanceDay)
+    if (token) {
+      // 알림 전에도 취소할 수 있게 확인 메일에 취소 링크를 보낸다. 실패해도 신청은 유지한다.
+      const mail = confirmationEmail(getBaseUrl(), token, input.balanceDay)
+      await sendEmail({ to: input.email, ...mail }).catch((error) => {
+        logger.error('[check-reminders] confirmation failed', { error })
+      })
+    }
     // 이미 신청한 주소인지 알려 주지 않는다(남의 신청 여부를 알아낼 수 없게).
     return NextResponse.json({ ok: true })
   } catch (error) {
