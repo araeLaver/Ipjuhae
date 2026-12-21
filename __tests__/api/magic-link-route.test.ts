@@ -79,4 +79,17 @@ describe('GET /api/auth/magic-link', () => {
       expect(location.pathname + location.search).toBe(want)
     }
   })
+
+  it('만료된 링크는 이유와 돌아갈 경로를 들고 /login 으로 간다', async () => {
+    vi.stubEnv('NEXT_PUBLIC_BASE_URL', '')
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://app.example.test')
+    vi.mocked(queryOne).mockResolvedValueOnce({ id: 1, token: 't', email: 'a@b.c', expires_at: new Date(Date.now() - 1000), used: false })
+    const res = await GET(new NextRequest('https://0.0.0.0:8000/api/auth/magic-link?token=t&redirect=%2Fcheck'))
+    vi.unstubAllEnvs()
+    const location = new URL(res.headers.get('location')!)
+    expect(location.origin).toBe('https://app.example.test')
+    expect(location.pathname).toBe('/login')
+    expect(location.searchParams.get('error')).toBe('magic_token_expired')
+    expect(location.searchParams.get('redirect')).toBe('/check')
+  })
 })

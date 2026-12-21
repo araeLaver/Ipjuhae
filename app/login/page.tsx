@@ -23,6 +23,13 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid_provider: '지원하지 않는 로그인 방식입니다.',
   email_exists: '이미 이메일로 가입된 계정이 있습니다. 이메일로 로그인해주세요.',
   state_mismatch: '보안 검증에 실패했습니다. 다시 시도해주세요.',
+  // /api/auth/magic-link 에서 돌아온 경우
+  magic_missing_token: '로그인 링크가 올바르지 않습니다. 새 링크를 받아 주세요.',
+  magic_invalid_token: '로그인 링크가 올바르지 않습니다. 새 링크를 받아 주세요.',
+  magic_token_used: '이미 사용한 로그인 링크입니다. 새 링크를 받아 주세요.',
+  magic_token_expired: '로그인 링크가 만료되었습니다(15분). 새 링크를 받아 주세요.',
+  magic_user_creation_failed: '계정을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.',
+  magic_server_error: '서버 오류가 발생했습니다. 다시 시도해주세요.',
 }
 
 const RESEND_COOLDOWN_SEC = 60
