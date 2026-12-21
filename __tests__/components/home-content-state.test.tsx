@@ -5,7 +5,7 @@ vi.mock('@/lib/db', () => ({ query: vi.fn() }))
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }))
 vi.mock('@/components/layout/header', () => ({ Header: () => null }))
 vi.mock('@/components/tester-banner', () => ({ TesterBanner: () => null }))
-vi.mock('@/components/policy-news', () => ({ PolicyNews: () => null }))
+vi.mock('@/components/policy-news', () => ({ PolicyNews: () => null, PolicyNewsLatest: () => null }))
 
 import HomePage from '@/app/page'
 import { getHomeContent, type HomePost } from '@/lib/home-content'
@@ -26,21 +26,26 @@ function expectFailure(html: string) {
   expect(html).not.toContain('아직 올라온 질문이 없습니다')
   expect(html).not.toContain('처음 물어보시는 분')
   expect(html).not.toContain('질문 남기기')
-  expect(html).toContain('보증금 점검하기')
-  expect(html).toContain('제도 전체 보기')
+  expect(html).toContain('보증금 점검 시작')
+  expect(html).toContain('전세 제도 한눈에 보기')
 }
 
 describe('홈 질문 조회 상태', () => {
   it('첫 행동은 가입 없는 점검이며 후보와 질문으로 돌아올 수 있다', async () => {
     vi.mocked(query).mockResolvedValue([])
     const html = renderToStaticMarkup(await HomePage())
-    expect(html).toContain('내 보증금부터 점검하세요')
+    expect(html).toContain('이 집, 보증금 돌려받을 수 있을까?')
     expect(html).toContain('href="/check?from=home"')
     expect(html).not.toContain('href="/contract-talk"')
     expect(html).toContain('href="/community#follow-up"')
     expect(html).toContain('href="/check#candidates"')
     expect(html).not.toContain('Trust Card 파일럿')
-    expect(html).toContain('시세와 보증금 입력')
+    // 결과 예시는 /check 와 같은 계산 함수에서 나온 실제 문구다.
+    expect(html).toContain('시세의 65퍼센트입니다. 조건을 더 봐야 합니다')
+    // 도구는 카드가 아니라 목록 하나로, 모든 도구가 들어간다.
+    for (const href of ['/tools/hug-check', '/tools/contract-day', '/tools/broker-fee', '/tools']) {
+      expect(html).toContain(`href="${href}"`)
+    }
   })
   it('정상 0건일 때만 첫 질문을 권한다', async () => {
     vi.mocked(query).mockResolvedValue([])
