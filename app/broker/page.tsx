@@ -16,7 +16,7 @@ import {
 export const metadata: Metadata = {
   title: '공인중개사무소 안심중개 검증카드 파일럿',
   description:
-    '계약금 지급·서명 직전 원본 서류 유출 없이 최소 사실만 1장의 검증카드(Trust Card)로 공유하고, 근저당 변동 시 즉시 차단하는 성남권 공인중개사무소 전용 확인·설명 지원 도구. 첫 1건 무료 체험.',
+    '계약금 지급·서명 직전 원본 서류를 넘기지 않고 최소 사실만 1장의 검증카드(Trust Card)로 공유하고, 공유한 링크는 언제든 회수할 수 있는 성남권 공인중개사무소 전용 확인·설명 지원 도구. 첫 1건 무료 체험.',
   alternates: { canonical: '/broker' },
   openGraph: {
     title: '공인중개사무소 전용 1장 검증카드 | 입주해 성남권 파일럿',
@@ -32,9 +32,9 @@ const PAIN_SOLUTIONS = [
     painTitle: '계약~잔금 권리변동 · 사후 분쟁 공방',
     painDesc:
       '계약 직후 임대인이 근저당을 추가하거나, 사후에 “확인·설명을 제대로 못 들었다”는 분쟁이 생길 때 입증 이력이 부족합니다.',
-    solTitle: '변조 불가 확인 이력 & 변동 시 즉시 차단(특허 출원 중)',
+    solTitle: '확인 이력 기록 & 공유 링크 즉시 회수(특허 출원 중)',
     solDesc:
-      '계약 직전 상태·근거·기준일을 1장의 검증카드로 기록하고, 근저당 등 근거 변동이 감지되면 기존 링크를 즉시 차단(403)하고 조건 재확인으로 롤백·통지합니다.',
+      '계약 직전 상태·근거·기준일을 1장의 검증카드로 기록하고, 공유한 링크는 언제든 회수해 더 이상 열리지 않게 할 수 있습니다. 등기부 자동 조회와 근저당 변동 감지·자동 차단은 준비 중입니다. 지금은 계약 전과 잔금일에 등기부를 각각 분석해 두 결과를 비교할 수 있습니다.',
   },
   {
     icon: Lock,
@@ -50,9 +50,9 @@ const PAIN_SOLUTIONS = [
     painTitle: '깡통전세·HUG 126%·특약 상담 장기화',
     painDesc:
       '임차인 불안이 커 보증금 안전 확인과 필수 특약 조율에 상담 시간이 길어지고 계약 성사가 지연됩니다.',
-    solTitle: '무료 10초 안전진단으로 안심 중개소 신뢰 확보',
+    solTitle: '무료 확인 도구로 안심 중개소 신뢰 확보',
     solDesc:
-      '등기부 10초 분석·HUG 126%·전월세 전환율·필수 특약 도구를 현장에서 바로 활용해 체계적으로 검증해 주는 안심 중개사무소로 차별화할 수 있습니다.',
+      '등기부 분석(붙여넣은 등기부 텍스트나 사진 기준)·HUG 126% 계산·전월세 전환율·필수 특약 도구를 현장에서 바로 활용해, 계약 전 확인을 체계적으로 돕는 중개사무소로 차별화할 수 있습니다.',
   },
 ]
 
@@ -71,11 +71,11 @@ const LEGAL_PILLARS = [
   },
   {
     law: '오판정 정정 & 회수 절차',
-    detail: '이의제기·파생노드 동결·재판정·정정본 발급(기존 이력 보존) 및 열람자 통지 절차를 운영합니다.',
+    detail: '이의제기 접수 → 재검토 → 정정본 발급(기존 이력 보존) 절차를 갖추고 있습니다. 정정 사실을 기존 열람자에게 알리는 기능은 준비 중입니다.',
   },
   {
     law: '평판 조작 방지',
-    detail: '유효한 거래증명(계약 완료) 연결 당사자만 양방향 동시공개 평가를 작성할 수 있으며 이상관계는 자동 격리합니다.',
+    detail: '거래 관계가 확인된 임대인·임차인만 서로를 평가할 수 있고, 평가는 양쪽이 모두 쓰거나 14일이 지난 뒤 함께 공개됩니다. 의심스러운 평가 관계는 자동으로 격리합니다.',
   },
 ]
 
@@ -128,13 +128,13 @@ export default function BrokerPilotPage() {
                 href="/demo/trust-card"
                 className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold text-white hover:bg-white/20"
               >
-                비로그인 검증카드(특허 출원 중) 10초 체험
+                검증카드 데모 체험(로그인 없이)
               </Link>
               <Link
                 href="/check"
                 className="inline-flex min-h-12 items-center rounded-xl border border-white/15 px-4 py-3 text-sm font-medium text-slate-200 hover:bg-white/10"
               >
-                등기부 10초 무료 진단
+                등기부 무료 분석
               </Link>
             </div>
           </div>
@@ -147,7 +147,7 @@ export default function BrokerPilotPage() {
               중개 현장에서 가장 부담되는 3가지, 한 장의 카드로 정리합니다
             </h2>
             <p className="text-sm text-muted-foreground">
-              별도 프로그램 설치 없이 모바일·PC 웹에서 계약 1건당 1분 만에 발급할 수 있습니다.
+              별도 프로그램 설치 없이 모바일·PC 웹에서 사용합니다. 중개사무소용 검증카드 발급은 파일럿 파트너와 함께 준비 중이며, 아래 무료 확인 도구는 지금 바로 쓸 수 있습니다.
             </p>
           </div>
 
