@@ -81,6 +81,66 @@ function rate(numerator: string, denominator: string): string {
   return `${Math.round((n / d) * 100)}%`
 }
 
+/**
+ * 탭 세션 기준 흐름. 같은 탭 안에서 이어진 동작만 묶는다(사람·기기 단위가 아니다).
+ * `tab` 값은 이번 측정 적용일 이후 이벤트에만 있다.
+ */
+interface SessionFunnel {
+  sessions: string
+  started: string
+  result: string
+  saved: string
+  returning: string
+}
+
+async function getSessionFunnel(): Promise<SessionFunnel | null> {
+  try {
+    const rows = await query<SessionFunnel>(`
+      WITH s AS (
+        SELECT
+          properties->>'tab' AS tab,
+          BOOL_OR(event_name = 'check_started') AS started,
+          BOOL_OR(event_name = 'check_result_viewed') AS result,
+          BOOL_OR(event_name = 'check_candidate_saved') AS saved,
+          BOOL_OR(properties->>'visit' = 'returning') AS returning
+        FROM analytics_events
+        WHERE properties ? 'tab' AND created_at >= NOW() - INTERVAL '30 days'
+        GROUP BY 1
+      )
+      SELECT
+        COUNT(*)::text AS sessions,
+        COUNT(*) FILTER (WHERE started)::text AS started,
+        COUNT(*) FILTER (WHERE started AND result)::text AS result,
+        COUNT(*) FILTER (WHERE started AND result AND saved)::text AS saved,
+        COUNT(*) FILTER (WHERE returning)::text AS returning
+      FROM s
+    `)
+    return rows[0] ?? null
+  } catch (err) {
+    logger.error('[admin/analytics] failed to query session funnel', { error: err })
+    return null
+  }
+}
+
+async function getWaitlistSubmissions(): Promise<{ interest: string | null; count: string }[] | null> {
+  try {
+    return await query<{ interest: string | null; count: string }>(`
+      SELECT properties->>'interest' AS interest, COUNT(*)::text AS count
+      FROM analytics_events
+      WHERE event_name = 'waitlist_submitted' AND created_at >= NOW() - INTERVAL '30 days'
+      GROUP BY 1 ORDER BY 2 DESC
+    `)
+  } catch (err) {
+    logger.error('[admin/analytics] failed to query waitlist submissions', { error: err })
+    return null
+  }
+}
+
+const INTEREST_LABELS: Record<string, string> = {
+  registry_alert: '등기부 변동 알림 사전 신청',
+  broker_pilot: '중개사 파일럿 신청',
+}
+
 async function getEventStats(): Promise<EventRow[]> {
   try {
     return await query<EventRow>(`
@@ -115,15 +175,51 @@ export default async function AdminAnalyticsPage() {
       AND properties->>'surface' = 'web' AND created_at >= NOW() - INTERVAL '30 days'
     GROUP BY 1 ORDER BY 1 DESC
   `).catch((error) => { logger.error('Activation metrics unavailable', { error }); return null })
-  const [events, funnel, toolStats] = await Promise.all([
+  const [events, funnel, toolStats, sessionFunnel, waitlist] = await Promise.all([
     getEventStats(),
     getTesterFunnel(),
     getToolStats(),
+    getSessionFunnel(),
+    getWaitlistSubmissions(),
   ])
 
   return (
     <div>
       <h1 className="text-2xl font-bold text-gray-900 mb-6">이벤트 분석</h1>
+
+      <section className="mb-8 space-y-3" aria-labelledby="session-funnel">
+        <h2 id="session-funnel" className="text-lg font-bold">탭 세션 기준 전환율 · 최근 30일</h2>
+        <p className="text-sm text-gray-500">
+          같은 브라우저 탭 안에서 이어진 동작만 묶은 비율입니다. 사람·기기 단위가 아니며, 탭을 닫으면 새 세션으로 셉니다.
+          재방문은 그 브라우저에서 처음 온 날이 아닌 세션입니다. 측정 적용일 이후 이벤트만 들어갑니다.
+        </p>
+        {sessionFunnel === null ? (
+          <p role="alert">세션 집계를 불러오지 못했습니다.</p>
+        ) : !parseInt(sessionFunnel.sessions, 10) ? (
+          <p>아직 집계가 없습니다.</p>
+        ) : (
+          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+            <div className="rounded border p-3"><dt className="text-gray-500">세션</dt><dd className="text-lg font-bold">{sessionFunnel.sessions}</dd></div>
+            <div className="rounded border p-3"><dt className="text-gray-500">점검 시작 → 결과</dt><dd className="text-lg font-bold">{rate(sessionFunnel.result, sessionFunnel.started)}</dd><dd className="text-xs text-gray-500">{sessionFunnel.result} / {sessionFunnel.started}</dd></div>
+            <div className="rounded border p-3"><dt className="text-gray-500">결과 → 후보 저장</dt><dd className="text-lg font-bold">{rate(sessionFunnel.saved, sessionFunnel.result)}</dd><dd className="text-xs text-gray-500">{sessionFunnel.saved} / {sessionFunnel.result}</dd></div>
+            <div className="rounded border p-3"><dt className="text-gray-500">재방문 세션 비율</dt><dd className="text-lg font-bold">{rate(sessionFunnel.returning, sessionFunnel.sessions)}</dd><dd className="text-xs text-gray-500">{sessionFunnel.returning} / {sessionFunnel.sessions}</dd></div>
+          </dl>
+        )}
+        <h3 className="pt-2 text-base font-bold">사전 신청 제출 · 최근 30일</h3>
+        {waitlist === null ? (
+          <p role="alert">사전 신청 집계를 불러오지 못했습니다.</p>
+        ) : waitlist.length === 0 ? (
+          <p className="text-sm">아직 제출이 없습니다.</p>
+        ) : (
+          <ul className="text-sm">
+            {waitlist.map((row) => (
+              <li key={row.interest ?? 'unknown'}>
+                {INTEREST_LABELS[row.interest ?? ''] ?? '구분 없음'} · {row.count}건
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className="mb-8 space-y-3">
         <h2 className="text-lg font-bold">보증금 점검 → 다음 행동 · 최근 30일</h2>
