@@ -102,6 +102,9 @@ export function RegistryQuickImport({
     if (!file) return
     setError('')
     setBusy(true)
+    // 새 사진을 분석하는 동안 이전 결과로 저장하거나 비교하지 않는다
+    setShowDiff(false)
+    setBaselineNotice('')
     try {
       const formData = new FormData()
       formData.append('file', file)
@@ -317,13 +320,13 @@ export function RegistryQuickImport({
                     type="button"
                     size="sm"
                     variant="outline"
-                    disabled={!currentSnapshot}
+                    disabled={busy || !currentSnapshot}
                     onClick={handleSaveBaseline}
                   >
                     계약 전 기준으로 저장
                   </Button>
                   {hasBaseline ? (
-                    <Button type="button" size="sm" onClick={() => setShowDiff(true)}>
+                    <Button type="button" size="sm" disabled={busy} onClick={() => setShowDiff(true)}>
                       기준과 비교
                     </Button>
                   ) : null}
@@ -343,7 +346,7 @@ export function RegistryQuickImport({
                 </p>
               ) : null}
 
-              {showDiff ? (
+              {showDiff && !busy ? (
                 <RegistryDiffResult
                   diff={diffRegistry(baseline.snapshot, currentSnapshot)}
                   baselineMissing={baseline.snapshot === null}

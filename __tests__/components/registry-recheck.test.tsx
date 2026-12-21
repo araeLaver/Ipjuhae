@@ -125,6 +125,28 @@ describe('RegistryQuickImport 등기부 재확인', () => {
     expect(compare().getByRole('status').textContent).toContain('비교할 수 없음')
   })
 
+  it('새 사진을 분석하는 동안에는 이전 결과로 저장하거나 비교하지 않는다', async () => {
+    setup()
+    analyze(BEFORE)
+    fireEvent.click(screen.getByRole('button', { name: '계약 전 기준으로 저장' }))
+    compare()
+    expect(within(panel()).getByText(/달라진 항목을 찾지 못했습니다/)).toBeTruthy()
+
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+    fireEvent.click(screen.getByRole('button', { name: '캡처 사진 AI 분석' }))
+    const file = new File(['x'], 'r.png', { type: 'image/png' })
+    fireEvent.change(screen.getByLabelText('등기부등본 캡처 이미지 선택'), {
+      target: { files: [file] },
+    })
+
+    const p = within(panel())
+    expect(p.queryByText(/달라진 항목을 찾지 못했습니다/)).toBeNull()
+    expect((p.getByRole('button', { name: '기준과 비교' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(
+      (p.getByRole('button', { name: '계약 전 기준으로 저장' }) as HTMLButtonElement).disabled,
+    ).toBe(true)
+  })
+
   it('손상된 기준은 읽지 못했다고 알리고 비교할 수 없다', () => {
     localStorage.setItem(REGISTRY_BASELINE_KEY, '{broken')
     setup()
