@@ -59,6 +59,8 @@ function daumSdk(): DaumPostcodeSdk | undefined {
 const SCRIPT_SRC = '//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js'
 
 export function MarketPricePicker({ onPick, depositManwon }: Props) {
+  // 처음에는 한 줄 링크로만 둔다. 시세를 아는 사람에게 박스가 폼을 가리지 않게 한다.
+  const [open, setOpen] = useState(false)
   const [region, setRegion] = useState<{ lawdCd: string; label: string } | null>(null)
   const [keyword, setKeyword] = useState('')
   const [trades, setTrades] = useState<Trade[] | null>(null)
@@ -182,10 +184,36 @@ export function MarketPricePicker({ onPick, depositManwon }: Props) {
     }
   }
 
+  if (!open) {
+    return (
+      <Button
+        type="button"
+        variant="link"
+        className="-mt-2 h-auto p-0 text-sm"
+        aria-expanded={false}
+        onClick={() => setOpen(true)}
+      >
+        시세를 모르면 실거래가로 찾기
+      </Button>
+    )
+  }
+
   return (
-    <Card className="space-y-4 border-dashed p-4">
+    <Card className="space-y-4 p-4 shadow-none">
       <div className="space-y-1">
-        <p className="text-sm font-semibold">시세를 찾기 어려우시면</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-semibold">실거래가로 시세 찾기</p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-auto px-2 py-1 text-xs"
+            aria-expanded
+            onClick={() => setOpen(false)}
+          >
+            접기
+          </Button>
+        </div>
         <p className="text-xs leading-relaxed text-muted-foreground">
           국토교통부에 신고된 실제 거래를 보여드립니다. 내 집과 비슷한 거래를 고르시면 위 칸이
           채워집니다.
