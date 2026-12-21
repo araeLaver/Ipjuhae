@@ -96,6 +96,13 @@ describe('로그인 링크 메일', () => {
     expect(text).toContain(expected)
   })
 
+  it('돌아갈 경로가 있으면 인코딩해서 링크 끝에 붙인다', async () => {
+    await sendMagicLink(TO, TOKEN, BASE_URL, '/check?from=home')
+
+    const { doc } = sentEmail()
+    expect(hrefs(doc)).toEqual([`${expected}&redirect=%2Fcheck%3Ffrom%3Dhome`])
+  })
+
   it('SMTP로 보낼 때 링크와 토큰이 그대로다', async () => {
     vi.stubEnv('SMTP_HOST', 'smtp.example.test')
     await sendMagicLink(TO, TOKEN, BASE_URL)
