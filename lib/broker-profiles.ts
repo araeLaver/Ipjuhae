@@ -94,20 +94,26 @@ export const CONFIRMED_TRANSACTIONS_SQL = `
 /**
  * 평가 요약. reviews 는 로그인한 누구나 아무에게나 쓸 수 있어서, 그대로 세면 거래한 적
  * 없는 사람의 평가가 섞인다. 이 중개사가 맡은 "확인된 거래"의 임대인·임차인이 쓴 평가만 센다.
+ * 한 사람이 여러 건을 써도 가장 최근 1건만 센다(reviews 는 매물별로 여러 건을 쓸 수 있어서,
+ * 한 당사자가 건수를 부풀릴 수 있다). 그래서 평가 건수는 평가한 사람 수다.
  * 한줄평(comment)은 읽지 않는다.
  */
 export const CONFIRMED_REVIEWS_SQL = `
-  SELECT COUNT(*)::int AS count, AVG(r.rating)::float8 AS average
-    FROM reviews r
-   WHERE r.reviewee_id = $1
-     AND r.reviewer_id <> $1
-     AND EXISTS (
-       SELECT 1
-         FROM trust_transaction_contexts t
-         JOIN trust_contract_outcomes o ON o.transaction_id = t.id
-        WHERE ${CONFIRMED_TRANSACTION_WHERE}
-          AND r.reviewer_id IN (t.landlord_id, t.tenant_id)
-     )`
+  SELECT COUNT(*)::int AS count, AVG(latest.rating)::float8 AS average
+    FROM (
+      SELECT DISTINCT ON (r.reviewer_id) r.rating
+        FROM reviews r
+       WHERE r.reviewee_id = $1
+         AND r.reviewer_id <> $1
+         AND EXISTS (
+           SELECT 1
+             FROM trust_transaction_contexts t
+             JOIN trust_contract_outcomes o ON o.transaction_id = t.id
+            WHERE ${CONFIRMED_TRANSACTION_WHERE}
+              AND r.reviewer_id IN (t.landlord_id, t.tenant_id)
+         )
+       ORDER BY r.reviewer_id, r.created_at DESC
+    ) latest`
 
 const PUBLIC_PROFILE_SQL = `
   SELECT p.user_id, p.display_name, p.office_name, u.created_at AS joined_at

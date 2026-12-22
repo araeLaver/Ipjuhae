@@ -1015,7 +1015,7 @@ export async function recordContractOutcome(
       `INSERT INTO trust_contract_outcomes
         (transaction_id, recorded_by, outcome, contract_hash, terms_snapshot, evidence_ids, occurred_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7)
-       ON CONFLICT (transaction_id) DO UPDATE SET outcome = EXCLUDED.outcome, terms_snapshot = EXCLUDED.terms_snapshot, evidence_ids = EXCLUDED.evidence_ids
+       ON CONFLICT (transaction_id) DO UPDATE SET outcome = EXCLUDED.outcome, recorded_by = EXCLUDED.recorded_by, terms_snapshot = EXCLUDED.terms_snapshot, evidence_ids = EXCLUDED.evidence_ids
        RETURNING *`,
       [transactionId, actorId, normalizedOutcome, contractHash, JSON.stringify(terms), evidenceIds, occurredAt]
     )

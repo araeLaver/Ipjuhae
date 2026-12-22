@@ -108,6 +108,11 @@ describe('집계 기준', () => {
     }
   })
 
+  it('평가는 한 사람당 가장 최근 1건만 센다', () => {
+    expect(CONFIRMED_REVIEWS_SQL).toContain('DISTINCT ON (r.reviewer_id)')
+    expect(CONFIRMED_REVIEWS_SQL).toContain('ORDER BY r.reviewer_id, r.created_at DESC')
+  })
+
   it('평가 SQL은 한줄평을 읽지 않고, 확인된 거래 당사자의 평가만 센다', () => {
     expect(CONFIRMED_REVIEWS_SQL).not.toMatch(/comment/)
     expect(CONFIRMED_REVIEWS_SQL).toContain('r.reviewer_id IN (t.landlord_id, t.tenant_id)')
@@ -262,5 +267,13 @@ describe('공개 페이지', () => {
 
   it('설정 화면도 플래그가 꺼져 있으면 notFound', () => {
     expect(() => SettingsPage()).toThrow('notFound')
+  })
+})
+
+describe('결과 기록자', () => {
+  it('결과가 바뀌면 기록자도 바뀐다(첫 기록자가 남아 확인 여부가 틀어지지 않게)', async () => {
+    const { readFileSync } = await import('fs')
+    const src = readFileSync('lib/trust-engine.ts', 'utf8')
+    expect(src).toMatch(/ON CONFLICT \(transaction_id\) DO UPDATE SET outcome = EXCLUDED\.outcome, recorded_by = EXCLUDED\.recorded_by/)
   })
 })
