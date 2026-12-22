@@ -53,6 +53,9 @@ const brokerLinks = [
   { href: '/community', label: '커뮤니티' },
 ]
 
+// 기능 스위치가 켜졌을 때만 brokerLinks 의 첫 항목 뒤에 끼운다.
+const brokerProfileLink = { href: '/settings/broker-profile', label: '공개 프로필' }
+
 const adminLinks = [
   { href: '/admin', label: '관리자 홈' },
   { href: '/admin/users', label: '회원 관리' },
@@ -76,6 +79,22 @@ export function Header({ user: providedUser }: HeaderProps = {}) {
 
   const user = providedUser === undefined ? sessionUser : providedUser
   const isIsolated = isDemoIsolatedPath(pathname)
+  const isBroker = user?.userType === 'broker'
+  const [brokerProfileOn, setBrokerProfileOn] = useState(false)
+
+  // 중개사 공개 프로필은 기능 스위치(BROKER_PROFILES_ENABLED)가 서버에 있어, 꺼져 있으면
+  // API가 404를 준다. 404가 아닐 때만 메뉴를 보여 404 페이지로 가는 링크를 만들지 않는다.
+  useEffect(() => {
+    if (!isBroker || isIsolated) {
+      setBrokerProfileOn(false)
+      return
+    }
+    const controller = new AbortController()
+    fetch('/api/broker-profile', { cache: 'no-store', signal: controller.signal })
+      .then((response) => { if (!controller.signal.aborted) setBrokerProfileOn(response.status !== 404) })
+      .catch(() => { if (!controller.signal.aborted) setBrokerProfileOn(false) })
+    return () => controller.abort()
+  }, [isBroker, isIsolated])
 
   useEffect(() => {
     if (providedUser !== undefined) return
@@ -121,7 +140,11 @@ export function Header({ user: providedUser }: HeaderProps = {}) {
     { href: '/community', label: '질문 게시판' },
     { href: '/policy', label: '전세 제도' },
   ]
-  const navLinks = [...recruitmentLinks, ...(user ? linksByRole[user.userType] ?? [] : publicLinks)]
+  const roleLinks = user ? linksByRole[user.userType] ?? [] : publicLinks
+  const navLinks = [
+    ...recruitmentLinks,
+    ...(isBroker && brokerProfileOn ? [...roleLinks.slice(0, 1), brokerProfileLink, ...roleLinks.slice(1)] : roleLinks),
+  ]
 
   return (
     <>
