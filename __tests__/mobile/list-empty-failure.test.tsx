@@ -59,6 +59,7 @@ const element = tag => ({children, style, onPress}) => React.createElement(tag, 
 export const View=element('div'), Text=element('span'), TouchableOpacity=element('button'), Pressable=element('button');
 export const Image=({source, style})=>React.createElement('img',{src:source?.uri||'', style:flatten(style), alt:''});
 export const ActivityIndicator=()=>React.createElement('progress');
+export const Switch=()=>React.createElement('input',{type:'checkbox', readOnly:true});
 export const RefreshControl=({onRefresh})=>React.createElement('button',{onClick:onRefresh},'새로고침');
 export const FlatList=({data, renderItem, keyExtractor, ListEmptyComponent, refreshControl})=>React.createElement('div',{}, refreshControl, data?.length ? data.map((item,index)=>React.createElement(React.Fragment,{key:keyExtractor?.(item,index)||index}, renderItem({item,index}))) : ListEmptyComponent);
 export const ScrollView=element('div');
@@ -105,6 +106,12 @@ export default {
   removeItem: async (k) => { store.delete(k); },
 };`)
 
+  // 홈의 만기일 알림은 lease-reminders.test.tsx가 본다. 여기서는 Expo 없이 묶이기만 하면 된다.
+  const notificationService = join(dir, 'notificationService.js')
+  writeFileSync(notificationService, `const off = async () => ({ enabled: false, permission: 'undetermined', blocked: false, error: null });
+export const enableLeaseReminders = off, disableLeaseReminders = off, syncLeaseReminders = off;
+export const openNotificationSettings = async () => {}, clearLeaseReminderData = async () => {};`)
+
   const plugin = {
     name: 'mobile-list-qa',
     setup(b: any) {
@@ -116,6 +123,7 @@ export default {
       b.onResolve({ filter: /^\.\.\/services\/api$/ }, () => ({ path: apiClient }))
       b.onResolve({ filter: /^\.\.\/contexts\/AuthContext$/ }, () => ({ path: auth }))
       b.onResolve({ filter: /^\.\.\/services\/imageService$/ }, () => ({ path: imageService }))
+      b.onResolve({ filter: /^\.\.\/services\/notificationService$/ }, () => ({ path: notificationService }))
     },
   }
 

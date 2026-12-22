@@ -30,7 +30,9 @@ import {
   LEASE_EXPIRY_STORAGE_KEY,
   computeLeaseExpiryStatus,
 } from '../lib/lease-tools';
+import LeaseReminderToggle from '../components/LeaseReminderToggle';
 import * as api from '../services/api';
+import { disableLeaseReminders } from '../services/notificationService';
 import { DashboardStats } from '../types';
 
 type HomeScreenNavigationProp = CompositeNavigationProp<
@@ -108,6 +110,7 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
     setExpiryInput('');
     setEditingExpiry(false);
     setExpiryError(null);
+    await disableLeaseReminders();
     try {
       await AsyncStorage.removeItem(LEASE_EXPIRY_STORAGE_KEY);
     } catch {
@@ -244,6 +247,7 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
                 <Text style={styles.ghostBtnText}>삭제</Text>
               </TouchableOpacity>
             </View>
+            {savedExpiry && <LeaseReminderToggle expiryIso={savedExpiry} />}
           </>
         ) : (
           <>

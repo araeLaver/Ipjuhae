@@ -18,6 +18,7 @@ import { RootStackParamList } from '../navigation/AppNavigator';
 import { useAuth } from '../contexts/AuthContext';
 import Constants from 'expo-constants';
 import * as api from '../services/api';
+import { clearLeaseReminderData } from '../services/notificationService';
 
 type SettingsScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'Settings'>;
 
@@ -60,6 +61,8 @@ const SettingsScreen: React.FC<Props> = ({ navigation }) => {
             setDeleting(true);
             try {
               await api.deleteAccount();
+              // 기다리지 않는다. 기기 정리가 실패하거나 늦어도 로그아웃은 진행한다.
+              void clearLeaseReminderData();
               // 서버가 계정을 지운 뒤에는 남은 토큰이 의미가 없다. 바로 로그아웃 상태로 보낸다.
               await logout();
             } catch (e) {
