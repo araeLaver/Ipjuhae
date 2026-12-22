@@ -72,7 +72,7 @@ export default async function BrokerPublicProfilePage({ params }: { params: Prom
         <section className="text-sm text-muted-foreground space-y-2">
           <h2 className="font-semibold text-foreground">이 기록은 이렇게 셉니다</h2>
           <ul className="list-disc pl-5 space-y-1">
-            <li>확인된 거래: 입주해에서 계약 완료 또는 갱신이 기록된 거래 중 이 중개사가 맡은 건입니다.</li>
+            <li>확인된 거래: 이 중개사가 맡은 거래 중 임대인이나 임차인이 직접 계약 완료 또는 갱신을 기록한 건입니다. 중개사 본인이 기록한 건은 세지 않습니다.</li>
             <li>평가: 그 거래의 임대인·임차인이 남긴 별점만 셉니다. 한줄평은 공개하지 않습니다.</li>
             <li>
               개별 거래나 평가한 사람을 짐작할 수 없도록 {MIN_PUBLIC_COUNT}건 이상일 때만 숫자를 보여드립니다.

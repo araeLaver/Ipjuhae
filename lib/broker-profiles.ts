@@ -67,15 +67,29 @@ export interface PublicBrokerProfile {
 }
 
 /**
- * 확인된 거래 수.
- * trust_contract_outcomes.outcome 이 completed/renewed 이고, 그 거래의 realtor_id 가 이 중개사인 건.
+ * "확인된 거래"의 조건. 중개사 혼자 거래를 만들고 결과를 적어 건수를 부풀릴 수 없게 한다.
+ * - 결과가 completed/renewed
+ * - 그 거래의 realtor_id 가 이 중개사
+ * - 임대인·임차인이 둘 다 있고, 둘 다 중개사 본인이 아니며 서로 다름
+ * - 결과를 기록한 사람이 임대인이나 임차인(중개사 본인 기록은 세지 않음)
+ * t 는 trust_transaction_contexts, o 는 trust_contract_outcomes 별칭.
  */
+export const CONFIRMED_TRANSACTION_WHERE = `
+         t.realtor_id = $1
+     AND o.outcome = ANY($2::text[])
+     AND t.landlord_id IS NOT NULL
+     AND t.tenant_id IS NOT NULL
+     AND t.landlord_id <> t.tenant_id
+     AND t.landlord_id <> $1
+     AND t.tenant_id <> $1
+     AND o.recorded_by IN (t.landlord_id, t.tenant_id)`
+
+/** 확인된 거래 수. 조건은 CONFIRMED_TRANSACTION_WHERE. */
 export const CONFIRMED_TRANSACTIONS_SQL = `
   SELECT COUNT(*)::int AS count
     FROM trust_contract_outcomes o
     JOIN trust_transaction_contexts t ON t.id = o.transaction_id
-   WHERE t.realtor_id = $1
-     AND o.outcome = ANY($2::text[])`
+   WHERE ${CONFIRMED_TRANSACTION_WHERE}`
 
 /**
  * 평가 요약. reviews 는 로그인한 누구나 아무에게나 쓸 수 있어서, 그대로 세면 거래한 적
@@ -91,8 +105,7 @@ export const CONFIRMED_REVIEWS_SQL = `
        SELECT 1
          FROM trust_transaction_contexts t
          JOIN trust_contract_outcomes o ON o.transaction_id = t.id
-        WHERE t.realtor_id = $1
-          AND o.outcome = ANY($2::text[])
+        WHERE ${CONFIRMED_TRANSACTION_WHERE}
           AND r.reviewer_id IN (t.landlord_id, t.tenant_id)
      )`
 

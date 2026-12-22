@@ -97,6 +97,17 @@ describe('집계 기준', () => {
     expect(CONFIRMED_TRANSACTIONS_SQL).toContain('JOIN trust_transaction_contexts t ON t.id = o.transaction_id')
   })
 
+  it('중개사 혼자 만들고 기록한 거래는 세지 않는다(당사자 2명 + 당사자 기록)', () => {
+    for (const sql of [CONFIRMED_TRANSACTIONS_SQL, CONFIRMED_REVIEWS_SQL]) {
+      expect(sql).toContain('t.landlord_id IS NOT NULL')
+      expect(sql).toContain('t.tenant_id IS NOT NULL')
+      expect(sql).toContain('t.landlord_id <> t.tenant_id')
+      expect(sql).toContain('t.landlord_id <> $1')
+      expect(sql).toContain('t.tenant_id <> $1')
+      expect(sql).toContain('o.recorded_by IN (t.landlord_id, t.tenant_id)')
+    }
+  })
+
   it('평가 SQL은 한줄평을 읽지 않고, 확인된 거래 당사자의 평가만 센다', () => {
     expect(CONFIRMED_REVIEWS_SQL).not.toMatch(/comment/)
     expect(CONFIRMED_REVIEWS_SQL).toContain('r.reviewer_id IN (t.landlord_id, t.tenant_id)')
