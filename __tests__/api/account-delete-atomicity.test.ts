@@ -83,7 +83,7 @@ describe('DELETE /api/account/delete — 실패 경로와 개인정보 처리', 
   const userId = '22222222-2222-4222-8222-222222222222'
 
   /** 라우트를 모킹된 의존성과 함께 새로 로드한다. */
-  async function loadRoute(options: { failOnQueryIndex?: number } = {}) {
+  async function loadRoute(options: { failOnQueryIndex?: number; failOnText?: RegExp } = {}) {
     const queries: Array<{ text: string; params?: unknown[] }> = []
     const clearAuthCookie = vi.fn()
 
@@ -92,7 +92,7 @@ describe('DELETE /api/account/delete — 실패 경로와 개인정보 처리', 
       clearAuthCookie,
     }))
     vi.doMock('@/lib/logger', () => ({
-      logger: { info: vi.fn(), error: vi.fn() },
+      logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
     }))
     vi.doMock('@/lib/db', () => ({
       transaction: vi.fn(async (fn: (client: unknown) => Promise<unknown>) =>
@@ -102,6 +102,7 @@ describe('DELETE /api/account/delete — 실패 경로와 개인정보 처리', 
             if (options.failOnQueryIndex !== undefined && queries.length - 1 === options.failOnQueryIndex) {
               throw new Error('DB 연결 끊김')
             }
+            if (options.failOnText?.test(text)) throw new Error('relation does not exist')
             return { rows: [] }
           }),
         })
@@ -154,6 +155,20 @@ describe('DELETE /api/account/delete — 실패 경로와 개인정보 처리', 
     expect(deletes.some((t) => /landlord_references/.test(t))).toBe(true)
     expect(deletes.some((t) => /notifications/.test(t))).toBe(true)
     expect(deletes.some((t) => /tenant_favorites/.test(t))).toBe(true)
+    expect(deletes.some((t) => /broker_public_profiles/.test(t))).toBe(true)
+  })
+
+  it('중개사 공개 프로필 표가 아직 없어도 탈퇴는 savepoint로 되돌리고 끝까지 진행한다', async () => {
+    const { DELETE, queries } = await loadRoute({ failOnText: /DELETE FROM broker_public_profiles/ })
+
+    const response = await DELETE()
+
+    expect(response.status).toBe(200)
+    const texts = queries.map((q) => q.text)
+    expect(texts).toContain('ROLLBACK TO SAVEPOINT broker_public_profile')
+    // 실패 뒤의 정리 작업도 계속 실행된다
+    const rollbackAt = texts.indexOf('ROLLBACK TO SAVEPOINT broker_public_profile')
+    expect(texts.slice(rollbackAt).some((t) => /UPDATE tenant_profiles/.test(t))).toBe(true)
   })
 
   it('모든 쿼리가 하나의 transaction() 안에서 실행된다', async () => {

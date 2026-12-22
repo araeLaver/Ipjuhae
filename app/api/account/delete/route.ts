@@ -68,6 +68,17 @@ export async function DELETE() {
       // (landlord name/phone/email); reference_responses cascade via FK.
       await client.query('DELETE FROM landlord_references WHERE user_id = $1', [userId])
 
+      // 중개사 공개 프로필(migration-050). 표가 아직 없는 DB에서도 탈퇴가 막히지 않도록
+      // savepoint 안에서 지우고, 실패하면 그 부분만 되돌린다.
+      await client.query('SAVEPOINT broker_public_profile')
+      try {
+        await client.query('DELETE FROM broker_public_profiles WHERE user_id = $1', [userId])
+        await client.query('RELEASE SAVEPOINT broker_public_profile')
+      } catch (error) {
+        await client.query('ROLLBACK TO SAVEPOINT broker_public_profile')
+        logger.warn('중개사 공개 프로필 삭제 건너뜀', { userId, error })
+      }
+
       await client.query(
         `UPDATE tenant_profiles
          SET workplace = NULL,
