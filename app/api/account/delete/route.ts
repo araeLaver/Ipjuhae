@@ -68,6 +68,19 @@ export async function DELETE() {
       // (landlord name/phone/email); reference_responses cascade via FK.
       await client.query('DELETE FROM landlord_references WHERE user_id = $1', [userId])
 
+      // 중개사 공개 프로필(migration-050). 표가 아직 없는 DB(42P01)에서만 건너뛴다.
+      // 다른 오류(잠금 시간 초과 등)는 그대로 던져 탈퇴 전체를 되돌린다 — 탈퇴 뒤에는
+      // 다시 로그인할 수 없어 프로필이 남으면 지울 방법이 없기 때문이다.
+      await client.query('SAVEPOINT broker_public_profile')
+      try {
+        await client.query('DELETE FROM broker_public_profiles WHERE user_id = $1', [userId])
+        await client.query('RELEASE SAVEPOINT broker_public_profile')
+      } catch (error) {
+        if ((error as { code?: string } | null)?.code !== '42P01') throw error
+        await client.query('ROLLBACK TO SAVEPOINT broker_public_profile')
+        logger.warn('중개사 공개 프로필 표가 없어 삭제 건너뜀', { userId })
+      }
+
       await client.query(
         `UPDATE tenant_profiles
          SET workplace = NULL,

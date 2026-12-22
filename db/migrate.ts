@@ -66,6 +66,7 @@ const migrations = [
   'migration-047-policy-news.sql',
   'migration-048-patent-v2-epochs-barriers.sql',
   'migration-049-check-reminders.sql',
+  'migration-050-broker-public-profiles.sql',
 ] as const
 
 const args = process.argv.slice(2)
