@@ -21,6 +21,7 @@ import { CheckCandidates } from '@/components/check-candidates'
 import { MarketPricePicker } from '@/components/market-price-picker'
 import { RegistryQuickImport } from '@/components/registry-quick-import'
 import { ResultShareCard } from '@/components/result-share-card'
+import { CheckReminderForm, CheckReminderNotice } from '@/components/check-reminder-form'
 import { track } from '@/lib/analytics-client'
 import { depositGuidePath } from '@/lib/check-activation'
 import { getAttribution } from '@/lib/attribution'
@@ -142,6 +143,8 @@ export function DepositRiskCheck() {
         </p>
       </header>
 
+      <CheckReminderNotice />
+
       <Card className="space-y-5 p-5 sm:p-6">
         <RegistryQuickImport
           onApplyMortgage={(value) => update(setMortgage, String(value))}
@@ -249,6 +252,8 @@ export function DepositRiskCheck() {
             </Link>
             <p className="text-xs text-muted-foreground">질문에 주소·건물명·개인정보를 적지 마세요. 입력한 금액은 전달되지 않습니다.</p>
           </section>
+
+          <CheckReminderForm />
 
           <section className="space-y-2">
             <h3 className="text-sm font-bold">함께 보면 좋은 글</h3>

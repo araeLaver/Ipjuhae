@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: '전월세 전환율 · 반전세 적정 월세 계산기 | 입주해',
     description:
-      '보증금 1억당 적정 월세, 전세대출 금리 유불리 비교, 중개사 반전세 협상 문자까지 3초 만에 계산하세요.',
+      '보증금 1억당 적정 월세, 전세대출 금리 유불리 비교, 중개사 반전세 협상 문자까지 계산하세요.',
     url: 'https://www.ipjuhae.com/tools/rent-convert',
     siteName: '입주해',
     locale: 'ko_KR',

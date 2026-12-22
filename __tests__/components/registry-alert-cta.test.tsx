@@ -30,6 +30,7 @@ describe('RegistryAlertCta conversion hook', () => {
     fireEvent.change(screen.getByLabelText('알림 받을 이메일 주소'), {
       target: { value: 'founder@example.com' },
     })
+    fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(screen.getByText('무료 베타 알림 받기'))
 
     await waitFor(() => {
@@ -52,6 +53,25 @@ describe('RegistryAlertCta conversion hook', () => {
     )
   })
 
+  it('requires the visitor to tick consent before anything is sent', () => {
+    render(<RegistryAlertCta sourceTag="check_result" />)
+
+    expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(false)
+    fireEvent.change(screen.getByLabelText('알림 받을 이메일 주소'), {
+      target: { value: 'founder@example.com' },
+    })
+    fireEvent.click(screen.getByText('무료 베타 알림 받기'))
+
+    expect(screen.getByRole('alert').textContent).toContain('동의해 주세요')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('does not present registry monitoring as already available', () => {
+    render(<RegistryAlertCta sourceTag="check_result" />)
+    expect(screen.getByText(/아직 제공하지 않으며/)).toBeTruthy()
+    expect(screen.getByRole('heading').textContent).toMatch(/^준비 중/)
+  })
+
   it('handles duplicate email 409 gracefully as already registered', async () => {
     fetchMock.mockResolvedValue({
       ok: false,
@@ -64,6 +84,7 @@ describe('RegistryAlertCta conversion hook', () => {
     fireEvent.change(screen.getByLabelText('알림 받을 이메일 주소'), {
       target: { value: 'dup@example.com' },
     })
+    fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(screen.getByText('무료 베타 알림 받기'))
 
     await waitFor(() => {

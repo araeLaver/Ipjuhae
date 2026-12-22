@@ -6,21 +6,49 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
   buildChecklistSummaryText,
+  CONTRACT_DAY_KEY,
   CONTRACT_CHECK_ITEMS,
   CONTRACT_PHASES,
   summarizeChecklistProgress,
 } from '@/lib/contract-day'
 import { RegistryAlertCta } from '@/components/tools/registry-alert-cta'
-
-const STORAGE_KEY = 'ipjuhae_contract_day_checked_v1'
+import { useToolTracking } from '@/hooks/use-tool-tracking'
+import { downloadBalanceDayIcs, isValidIsoDate } from '@/lib/calendar-ics'
+import { loadRegistryBaseline, type StoredBaseline } from '@/lib/registry-diff'
 
 export function ContractDayChecklist() {
   const [checkedIds, setCheckedIds] = useState<string[]>([])
   const [notice, setNotice] = useState('')
+  const { markUsed, trackCta } = useToolTracking('contract_day', true)
+  // 잔금일과 등기부 기준. 잔금일은 저장하지 않고, 측정 이벤트도 보내지 않는다.
+  const [balanceDate, setBalanceDate] = useState('')
+  const [icsNotice, setIcsNotice] = useState('')
+  const [baseline, setBaseline] = useState<StoredBaseline>({ snapshot: null, corrupted: false })
 
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY)
+      setBaseline(loadRegistryBaseline(window.localStorage))
+    } catch {
+      // 저장소를 쓸 수 없으면 기준이 없는 것으로 본다
+    }
+  }, [])
+
+  function downloadIcs() {
+    if (!isValidIsoDate(balanceDate)) {
+      setIcsNotice('잔금일을 먼저 골라 주세요.')
+      return
+    }
+    try {
+      downloadBalanceDayIcs(balanceDate)
+      setIcsNotice('캘린더 파일을 내려받았습니다. 파일을 열어 캘린더에 추가하세요.')
+    } catch {
+      setIcsNotice('캘린더 파일을 만들지 못했습니다. 다른 브라우저에서 다시 시도해 주세요.')
+    }
+  }
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(CONTRACT_DAY_KEY)
       if (raw) {
         const parsed = JSON.parse(raw)
         if (Array.isArray(parsed)) {
@@ -36,10 +64,11 @@ export function ContractDayChecklist() {
   const progress = useMemo(() => summarizeChecklistProgress(checkedSet), [checkedSet])
 
   function toggle(id: string) {
+    markUsed()
     setCheckedIds((prev) => {
       const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+        window.localStorage.setItem(CONTRACT_DAY_KEY, JSON.stringify(next))
       } catch {
         // ignore storage errors
       }
@@ -51,7 +80,7 @@ export function ContractDayChecklist() {
   function resetAll() {
     setCheckedIds([])
     try {
-      window.localStorage.removeItem(STORAGE_KEY)
+      window.localStorage.removeItem(CONTRACT_DAY_KEY)
     } catch {
       // ignore storage errors
     }
@@ -59,6 +88,7 @@ export function ContractDayChecklist() {
   }
 
   async function copySummary() {
+    markUsed()
     const text = buildChecklistSummaryText(checkedSet)
     try {
       await navigator.clipboard.writeText(text)
@@ -79,7 +109,7 @@ export function ContractDayChecklist() {
         </h1>
         <p className="text-sm leading-relaxed text-muted-foreground">
           부동산 계약금 송금 직전부터 잔금일 전입신고·확정일자·입주 익일 대항력 발생까지, 현장에서
-          하나씩 체크하면 보증금 사고의 90% 이상을 예방할 수 있습니다.
+          하나씩 체크하면 놓치기 쉬운 확인을 빠짐없이 챙길 수 있습니다.
         </p>
       </header>
 
@@ -98,7 +128,15 @@ export function ContractDayChecklist() {
             <Button type="button" size="sm" onClick={() => void copySummary()}>
               요약 복사
             </Button>
-            <Button type="button" size="sm" variant="outline" onClick={() => window.print()}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                markUsed()
+                window.print()
+              }}
+            >
               1장 인쇄 / PDF
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={resetAll}>
@@ -175,6 +213,78 @@ export function ContractDayChecklist() {
         )
       })}
 
+      <Card
+        className="space-y-3 p-5 print:hidden sm:p-6"
+        role="region"
+        aria-label="잔금일 등기부 다시 확인"
+      >
+        <div>
+          <h2 className="text-base font-bold">잔금일에 등기부 다시 확인하기</h2>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            계약 뒤 잔금일 사이에 근저당이나 가압류가 새로 생길 수 있습니다. 잔금일을 캘린더에 넣어
+            두고, 그날 등기부를 새로 떼어 직접 확인하세요. 입주해는 등기부를 자동으로 조회하지
+            않습니다.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="space-y-1 text-xs font-semibold">
+            <span className="block">잔금일</span>
+            <input
+              type="date"
+              value={balanceDate}
+              onChange={(e) => {
+                setBalanceDate(e.target.value)
+                setIcsNotice('')
+              }}
+              className="h-9 rounded-md border bg-background px-2 text-sm"
+            />
+          </label>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={!isValidIsoDate(balanceDate)}
+            onClick={downloadIcs}
+          >
+            캘린더 파일(.ics) 받기
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          잔금일 종일 일정과 전날 오전 9시 알림이 들어갑니다. 주소나 금액은 넣지 않습니다.
+        </p>
+        {icsNotice ? (
+          <p role="status" className="text-xs font-semibold text-primary">
+            {icsNotice}
+          </p>
+        ) : null}
+
+        <div className="rounded-lg border bg-muted/40 p-3 text-xs leading-relaxed">
+          {baseline.snapshot ? (
+            <p>
+              {new Date(baseline.snapshot.checkedAt).toLocaleDateString('ko-KR')}에 저장한 계약 전
+              기준이 있습니다. 잔금일에 새로 뗀 등기부를 보증금 진단에서 다시 분석하고 ‘기준과
+              비교’를 누르세요.
+            </p>
+          ) : baseline.corrupted ? (
+            <p>
+              저장된 계약 전 기준을 읽지 못했습니다. 보증금 진단에서 계약 전 등기부를 다시 분석해
+              저장해 주세요.
+            </p>
+          ) : (
+            <p>
+              아직 계약 전 기준이 없습니다. 보증금 진단에서 등기부를 분석한 뒤 ‘계약 전 기준으로
+              저장’을 눌러 두면, 잔금일에 새 등기부와 비교할 수 있습니다.
+            </p>
+          )}
+          <Link href="/check" className="mt-2 inline-block font-semibold text-primary underline underline-offset-4">
+            {baseline.snapshot ? '새 등기부로 기준과 비교하기 →' : '등기부 분석하고 기준 저장하기 →'}
+          </Link>
+          <p className="mt-2 text-muted-foreground">
+            비교 결과와 상관없이 원본 등기부를 꼭 직접 확인하세요.
+          </p>
+        </div>
+      </Card>
+
       <div className="print:hidden">
         <RegistryAlertCta sourceTag="contract_day" />
       </div>
@@ -182,21 +292,24 @@ export function ContractDayChecklist() {
       <div className="flex flex-wrap gap-3 text-sm print:hidden">
         <Link
           href="/check"
+          onClick={trackCta}
           className="rounded-md bg-primary px-4 py-2.5 font-semibold text-primary-foreground"
         >
-          보증금·등기부 10초 안전 진단 →
+          보증금·등기부 안전 진단 →
         </Link>
         <Link
           href="/tools/special-terms"
+          onClick={trackCta}
           className="rounded-md border px-4 py-2.5 font-semibold text-primary"
         >
           필수 특약 · 중개사 문자 생성 →
         </Link>
         <Link
           href="/demo/trust-card"
+          onClick={trackCta}
           className="rounded-md border px-4 py-2.5 font-semibold text-primary"
         >
-          특허 Trust Card 10초 체험 →
+          특허 Trust Card 체험 →
         </Link>
       </div>
     </div>

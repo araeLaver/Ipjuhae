@@ -34,9 +34,31 @@ export const EVENT_NAMES = [
   'tester_invite_shown',
   'tester_invite_clicked',
   'install_guide_clicked',
+  // 무료 도구(/tools/*). 어느 도구인지는 아래 TOOL_KEYS 값으로만 남긴다.
+  'tool_result_viewed',
+  'tool_cta_clicked',
+  // 사전 신청 제출(등기부 변동 알림, 중개사 파일럿). 무엇을 신청했는지는 WAITLIST_INTERESTS 값으로만 남긴다.
+  'waitlist_submitted',
 ] as const
 
 export type EventName = (typeof EVENT_NAMES)[number]
+
+/** 도구 이벤트의 `tool` 속성에 저장할 수 있는 값 전부. 그 밖의 값은 서버에서 버린다. */
+export const TOOL_KEYS = [
+  'hug_check',
+  'special_terms',
+  'contract_day',
+  'rent_convert',
+  'broker_fee',
+  'move_out',
+  'renewal_5pct',
+] as const
+
+export type ToolKey = (typeof TOOL_KEYS)[number]
+
+export function isToolKey(value: unknown): value is ToolKey {
+  return typeof value === 'string' && (TOOL_KEYS as readonly string[]).includes(value)
+}
 
 export function isEventName(value: unknown): value is EventName {
   return typeof value === 'string' && (EVENT_NAMES as readonly string[]).includes(value)
@@ -65,7 +87,47 @@ export const ANONYMOUS_ONLY_EVENTS = [
   'tester_invite_shown',
   'tester_invite_clicked',
   'install_guide_clicked',
+  'tool_result_viewed',
+  'tool_cta_clicked',
+  'waitlist_submitted',
 ] as const satisfies readonly EventName[]
+
+/** `waitlist_submitted`의 `interest` 값 전부. 그 밖의 값은 버린다. */
+export const WAITLIST_INTERESTS = ['registry_alert', 'broker_pilot'] as const
+export type WaitlistInterest = (typeof WAITLIST_INTERESTS)[number]
+
+/**
+ * 흐름 측정용 맥락. 사람을 날짜를 넘어 따라가지 않으면서 비율을 계산하기 위한 두 값만 둔다.
+ *
+ * - `visit`: 'new' | 'returning'. 이 브라우저에서 처음 온 날인지 아닌지. 날짜 자체는 보내지 않는다.
+ * - `tab`: 브라우저 탭을 닫으면 사라지는 임시 번호(sessionStorage). 같은 탭 안에서
+ *   점검 시작 → 결과 → 저장이 이어졌는지만 센다. 다음 날, 다른 탭과는 묶이지 않는다.
+ *
+ * 둘 다 형식이 정확히 맞을 때만 저장한다. 자유 문자열이 식별자로 쓰이지 않게 한다.
+ */
+export const VISIT_KINDS = ['new', 'returning'] as const
+const TAB_ID = /^[a-z0-9]{12}$/
+
+export function funnelContextOf(properties: unknown): { visit?: string; tab?: string } {
+  if (!properties || typeof properties !== 'object' || Array.isArray(properties)) return {}
+  const source = properties as Record<string, unknown>
+  const out: { visit?: string; tab?: string } = {}
+  if ((VISIT_KINDS as readonly unknown[]).includes(source.visit)) out.visit = source.visit as string
+  if (typeof source.tab === 'string' && TAB_ID.test(source.tab)) out.tab = source.tab
+  return out
+}
+
+/**
+ * 계정과 묶여 저장되는 이벤트에서는 흐름 맥락을 지운다.
+ * 남겨 두면 같은 탭의 익명 /check 기록과 `tab` 값으로 이어 붙여 계정을 알아낼 수 있다.
+ */
+export function withoutFunnelContext(properties: unknown): Record<string, unknown> {
+  if (!properties || typeof properties !== 'object' || Array.isArray(properties)) return {}
+  const rest: Record<string, unknown> = { ...(properties as Record<string, unknown>) }
+  delete rest.tab
+  delete rest.visit
+  return rest
+}
 
 export function isAnonymousOnlyEvent(event: string): boolean {
   return (ANONYMOUS_ONLY_EVENTS as readonly string[]).includes(event)
@@ -79,8 +141,11 @@ export function isAnonymousOnlyEvent(event: string): boolean {
  * 전제도 개인정보처리방침에 적은 문장도 지켜지지 않는다.
  *
  * 경로 자체를 여기 등록해 두고 서버가 판정한다. 하위 경로(`/check/xxx`)도 포함한다.
+ *
+ * `/tools/*`의 page_view는 전부 `/tools` 하나로 합쳐진다. 도구별 구분은
+ * `tool_result_viewed` / `tool_cta_clicked`의 `tool` 값으로 한다.
  */
-export const ANONYMOUS_PATHS = ['/check','/contract-talk'] as const
+export const ANONYMOUS_PATHS = ['/check', '/contract-talk', '/tools'] as const
 
 /**
  * 주어진 경로가 익명 경로면 그 **정규화된 경로**를 돌려준다. 아니면 null.
@@ -117,7 +182,19 @@ export function resolveAnonymousProperties(
       const action = (properties as Record<string, unknown>).action
       if (action === 'ask' || action === 'contract_talk' || action === 'guide') clean.action = action
     }
-    return clean
+    if (event === 'tool_result_viewed' || event === 'tool_cta_clicked') {
+      // `tool`은 공용 허용 키에 넣지 않는다. 넣으면 자유 문자열로 저장된다.
+      const tool =
+        properties && typeof properties === 'object'
+          ? (properties as Record<string, unknown>).tool
+          : undefined
+      if (isToolKey(tool)) clean.tool = tool
+    }
+    if (event === 'waitlist_submitted' && properties && typeof properties === 'object') {
+      const interest = (properties as Record<string, unknown>).interest
+      if ((WAITLIST_INTERESTS as readonly unknown[]).includes(interest)) clean.interest = interest as string
+    }
+    return { ...clean, ...funnelContextOf(properties) }
   }
 
   // 익명 경로의 page_view. 경로만 정규화해서 남기고 식별자는 붙이지 않는다.
@@ -128,7 +205,7 @@ export function resolveAnonymousProperties(
         : {}
     const path = anonymousPathOf(source.path)
     if (path) {
-      return { path, ...sanitizeAnonymousProperties(source) }
+      return { path, ...sanitizeAnonymousProperties(source), ...funnelContextOf(source) }
     }
   }
 

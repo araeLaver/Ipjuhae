@@ -8,6 +8,8 @@ on:
     - cron: '0 18 * * *'
     # Expire stale references: every day at 03:15 KST (18:15 UTC).
     - cron: '15 18 * * *'
+    # Balance-day reminders retry: every day at 09:00 KST (00:00 UTC). First run is 03:00 KST.
+    - cron: '0 0 * * *'
   workflow_dispatch:
     inputs:
       target:
@@ -20,6 +22,7 @@ on:
           - trust-maintenance
           - references
           - contract-talk
+          - check-reminders
 
 permissions:
   contents: read
@@ -151,3 +154,36 @@ jobs:
             --connect-timeout 10 --max-time 180 \
             -H "Authorization: Bearer $CRON_SECRET" \
             "${APP_URL%/}/api/cron/contract-talk"
+
+  check-reminders:
+    name: Send balance-day registry reminders
+    if: >-
+      github.event.schedule == '0 18 * * *' ||
+      github.event.schedule == '0 0 * * *' ||
+      (github.event_name == 'workflow_dispatch' && inputs.target == 'check-reminders')
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 6
+    concurrency:
+      group: cron-check-reminders
+      cancel-in-progress: false
+    steps:
+      - name: Call check reminders endpoint
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::error::APP_URL and CRON_SECRET must both be configured."
+            exit 1
+          fi
+          case "$APP_URL" in
+            https://*) ;;
+            *) echo "::error::APP_URL must use HTTPS."; exit 1 ;;
+          esac
+          APP_URL="${APP_URL%/}"
+          curl --fail-with-body --silent --show-error \
+            --connect-timeout 10 --max-time 300 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$APP_URL/api/cron/check-reminders"

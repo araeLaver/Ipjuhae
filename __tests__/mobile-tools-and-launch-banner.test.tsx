@@ -131,4 +131,16 @@ describe('TesterBanner beta vs Play Store live toggle', () => {
     expect(playLink.getAttribute('href')).toBe(PLAY_STORE_URL)
     expect(screen.getByRole('link', { name: '아이폰 홈 화면 추가 안내' })).toBeTruthy()
   })
+
+  it('compact variant is one line with the same install paths and no big heading', () => {
+    render(<TesterBanner playStoreLive={true} variant="compact" />)
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Google Play 설치' }).getAttribute('href')).toBe(PLAY_STORE_URL)
+    expect(screen.getByRole('link', { name: '아이폰 안내' }).getAttribute('href')).toBe('/install?from=home_banner')
+  })
+
+  it('compact variant keeps the tester path while the store is not live', () => {
+    render(<TesterBanner playStoreLive={false} variant="compact" />)
+    expect(screen.getByRole('link', { name: '참여 방법 보기' }).getAttribute('href')).toBe('/tester?from=home_banner')
+  })
 })

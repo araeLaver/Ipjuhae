@@ -9,6 +9,7 @@ import {
   type TaxRegime,
 } from '@/lib/broker-fee'
 import { AskCommunityCta } from '@/components/tools/ask-community-cta'
+import { useToolTracking } from '@/hooks/use-tool-tracking'
 
 export function BrokerFeeCalculator() {
   const [dealType, setDealType] = useState<PropertyDealType>('house_lease')
@@ -39,6 +40,8 @@ export function BrokerFeeCalculator() {
     [dealType, monthlyRent, annualSalary]
   )
 
+  const { markUsed, trackCta } = useToolTracking('broker_fee', fee.transactionAmountManwon > 0)
+
   return (
     <div className="mx-auto max-w-4xl space-y-8">
       <header className="space-y-3">
@@ -49,12 +52,12 @@ export function BrokerFeeCalculator() {
           부동산 복비(중개보수) 상한 · 월세 연말정산 환급 계산기
         </h1>
         <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-          전세·월세·매매·주거용 오피스텔의 법정 중개보수 상한액과 부가세를 3초 만에 계산하고, 중개사가 요구한 금액이 상한을 넘는지 바로 확인하세요.
+          전세·월세·매매·주거용 오피스텔의 법정 중개보수 상한액과 부가세를 계산하고, 중개사가 요구한 금액이 상한을 넘는지 바로 확인하세요.
         </p>
       </header>
 
       {/* Deal Type Tabs */}
-      <section className="rounded-2xl border bg-card p-5 sm:p-6 space-y-5">
+      <section onChange={markUsed} className="rounded-2xl border bg-card p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap gap-2">
           {(
             [
@@ -66,7 +69,10 @@ export function BrokerFeeCalculator() {
             <button
               key={k}
               type="button"
-              onClick={() => setDealType(k)}
+              onClick={() => {
+                setDealType(k)
+                markUsed()
+              }}
               className={`rounded-xl px-4 py-2 text-xs sm:text-sm font-bold border transition-colors ${
                 dealType === k
                   ? 'bg-primary text-primary-foreground border-primary'
@@ -204,7 +210,7 @@ export function BrokerFeeCalculator() {
 
       {/* Bonus: Monthly Rent Year-End Tax Credit */}
       {dealType !== 'house_sale' && (
-        <section className="rounded-2xl border bg-card p-5 sm:p-6 space-y-4">
+        <section onChange={markUsed} className="rounded-2xl border bg-card p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-2">
             <Wallet className="h-5 w-5 text-emerald-600" />
             <h2 className="text-base font-bold">보너스 · 월세 연말정산 예상 환급액</h2>
@@ -236,6 +242,7 @@ export function BrokerFeeCalculator() {
 
       <AskCommunityCta
         toolKey="broker-fee"
+        onAction={trackCta}
         heading="복비 영수증·부가세나 계약 조건이 애매하신가요?"
         description="중개보수 협의나 현금영수증 관련 궁금한 점을 익명으로 물어보세요."
       />

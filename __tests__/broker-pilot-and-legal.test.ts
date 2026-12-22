@@ -111,4 +111,27 @@ describe('5 legal compliance disclosures regression guard', () => {
     expect(brokerFormSrc).not.toMatch(/tel:010/)
     expect(brokerPageSrc).not.toMatch(/tel:010/)
   })
+
+  it('does not claim unbuilt registry monitoring or timed promises on /broker', () => {
+    const brokerPageSrc = fs.readFileSync(path.join(root, 'app/broker/page.tsx'), 'utf8')
+    // 등기부 자동 조회·변동 감지는 아직 없다 (components/tools/registry-alert-cta.tsx)
+    expect(brokerPageSrc).not.toContain('차단(403)')
+    expect(brokerPageSrc).not.toContain('롤백')
+    expect(brokerPageSrc).not.toContain('근저당 변동 시 즉시 차단')
+    expect(brokerPageSrc).not.toMatch(/\d+초/)
+    expect(brokerPageSrc).not.toContain('1분 만에')
+    expect(brokerPageSrc).toContain('근저당 변동 감지·자동 차단은 준비 중')
+  })
+
+  it('lists processors and overseas transfer in /privacy without guessing unknown fields', () => {
+    expect(privacySrc).toContain('개인정보 처리 위탁 및 국외 이전')
+    expect(privacySrc).toContain('일본(도쿄 리전)')
+    for (const vendor of ['Fly.io', 'Neon', 'Resend', 'OpenAI', 'Stripe']) {
+      expect(privacySrc).toContain(vendor)
+    }
+    expect(privacySrc).toContain('결제 기능 운영 전')
+    expect(privacySrc).toContain('싱가포르')
+    expect(privacySrc).not.toContain('[확인 필요]')
+    expect(privacySrc).toContain('날짜를 넘어 같은 사람을 추적하지 않습니다')
+  })
 })

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: '퇴실 원상복구 분쟁 판정기 · 부당 수리비 대응 카톡 | 입주해',
     description:
-      '이사 나갈 때 벽지·장판·청소비 공제, 통상손모(자연 노후)와 감가상각 기준을 10초 만에 확인하세요.',
+      '이사 나갈 때 벽지·장판·청소비 공제, 통상손모(자연 노후)와 감가상각 기준을 확인하세요.',
     url: 'https://www.ipjuhae.com/tools/move-out',
     siteName: '입주해',
     locale: 'ko_KR',

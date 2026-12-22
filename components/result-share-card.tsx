@@ -158,7 +158,7 @@ async function generateReportCardBlob(
 
   ctx.fillStyle = '#F0663F'
   ctx.font = '700 28px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif'
-  ctx.fillText('무료 10초 보증금 안전 진단 · www.ipjuhae.com/check', 120, 1226)
+  ctx.fillText('무료 보증금 안전 진단 · www.ipjuhae.com/check', 120, 1226)
   ctx.fillStyle = '#9CA3AF'
   ctx.font = '400 21px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif'
   ctx.fillText('입력한 금액 기준 참고 결과이며 보증 가입 및 안전을 확정하지 않습니다.', 120, 1260)

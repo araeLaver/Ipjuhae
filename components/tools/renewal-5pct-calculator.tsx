@@ -10,6 +10,7 @@ import {
   type RenewalMessageKind,
 } from '@/lib/renewal-5pct'
 import { AskCommunityCta } from '@/components/tools/ask-community-cta'
+import { useToolTracking } from '@/hooks/use-tool-tracking'
 
 const PRESETS = [
   {
@@ -63,7 +64,14 @@ export function Renewal5PctCalculator() {
     [msgKind, result]
   )
 
+  // 현재 조건과 요구 조건이 둘 다 있어야 비교 결과가 의미 있다.
+  const { markUsed, trackCta } = useToolTracking(
+    'renewal_5pct',
+    (Number(curDep) > 0 || Number(curRent) > 0) && (Number(propDep) > 0 || Number(propRent) > 0)
+  )
+
   const handleCopy = async () => {
+    markUsed()
     try {
       await navigator.clipboard.writeText(draftMessage)
       setCopied(true)
@@ -83,7 +91,7 @@ export function Renewal5PctCalculator() {
           임대차 재계약 5% 상한 · 계약갱신청구권 계산기
         </h1>
         <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-          전세·월세·반전세 재계약 시 집주인이 요구한 인상액이 법정 5% 상한을 넘는지 3초 만에 판정하고, 증거력이 남는 계약갱신청구권 통보·조정 카톡 초안까지 복사하세요.
+          전세·월세·반전세 재계약 시 집주인이 요구한 인상액이 법정 5% 상한을 넘는지 판정하고, 증거력이 남는 계약갱신청구권 통보·조정 카톡 초안까지 복사하세요.
         </p>
 
         <div className="flex flex-wrap gap-2 pt-1">
@@ -96,6 +104,7 @@ export function Renewal5PctCalculator() {
                 setCurRent(String(p.curRent))
                 setPropDep(String(p.propDep))
                 setPropRent(String(p.propRent))
+                markUsed()
               }}
               className="rounded-full border bg-card px-3 py-1.5 text-xs font-medium hover:border-primary hover:text-primary transition-colors"
             >
@@ -106,7 +115,7 @@ export function Renewal5PctCalculator() {
       </header>
 
       {/* Input Grid */}
-      <section className="grid gap-4 md:grid-cols-2">
+      <section onChange={markUsed} className="grid gap-4 md:grid-cols-2">
         <div className="rounded-2xl border bg-card p-5 space-y-4">
           <h2 className="text-sm font-bold text-foreground">1. 현재 계약 조건 (만 원)</h2>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -273,7 +282,10 @@ export function Renewal5PctCalculator() {
               <button
                 key={k}
                 type="button"
-                onClick={() => setMsgKind(k)}
+                onClick={() => {
+                  setMsgKind(k)
+                  markUsed()
+                }}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition-colors ${
                   msgKind === k
                     ? 'bg-primary text-primary-foreground border-primary'
@@ -302,6 +314,7 @@ export function Renewal5PctCalculator() {
 
       <AskCommunityCta
         toolKey="renewal-5pct"
+        onAction={trackCta}
         heading="집주인이 실거주를 이유로 거절하거나 5% 이상을 요구하나요?"
         description="비슷한 재계약·갱신 거절 경험을 익명으로 공유하고 대처 방법을 질문해 보세요."
       />

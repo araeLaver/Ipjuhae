@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     '빌라·오피스텔 공시가격 126% 룰과 아파트 시세 90% 룰 기준으로 HUG 전세보증금반환보증 가입 가능 여부와 안전 보증금 상한선을 무료로 계산해 보세요.',
   openGraph: {
     title: 'HUG 전세보증보험 126% 가입 가능 계산기 | 입주해',
-    description: '공시가격 126% · 시세 90% 기준으로 보증보험 한도를 10초 만에 확인하세요.',
+    description: '공시가격 126% · 시세 90% 기준으로 보증보험 가입 한도를 확인하세요.',
     url: 'https://www.ipjuhae.com/tools/hug-check',
     siteName: '입주해',
     locale: 'ko_KR',

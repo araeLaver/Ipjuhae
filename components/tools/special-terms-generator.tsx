@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { buildSpecialTerms, type SpecialTermsInput } from '@/lib/special-terms'
 import { RegistryAlertCta } from '@/components/tools/registry-alert-cta'
+import { useToolTracking } from '@/hooks/use-tool-tracking'
 
 const TOGGLE_ITEMS: Array<{ key: keyof SpecialTermsInput; label: string; hint: string }> = [
   {
@@ -52,13 +53,16 @@ export function SpecialTermsGenerator() {
   const [notice, setNotice] = useState('')
 
   const bundle = buildSpecialTerms(options)
+  const { markUsed, trackCta } = useToolTracking('special_terms', bundle.items.length > 0)
 
   function toggle(key: keyof SpecialTermsInput) {
+    markUsed()
     setOptions((prev) => ({ ...prev, [key]: !prev[key] }))
     setNotice('')
   }
 
   async function copy(text: string, label: string) {
+    markUsed()
     try {
       await navigator.clipboard.writeText(text)
       setNotice(`${label}을(를) 복사했습니다.`)
@@ -71,7 +75,7 @@ export function SpecialTermsGenerator() {
     <div className="mx-auto w-full max-w-2xl space-y-6">
       <header className="space-y-3">
         <span className="inline-block rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-          무료 · 가입 없음 · 10초 맞춤 생성
+          무료 · 가입 없음 · 조건 맞춤 생성
         </span>
         <h1 className="text-balance text-2xl font-bold leading-snug sm:text-3xl">
           전월세 계약 필수 특약 생성기
@@ -165,12 +169,14 @@ export function SpecialTermsGenerator() {
       <div className="flex flex-wrap gap-3 text-sm">
         <Link
           href="/check"
+          onClick={trackCta}
           className="rounded-md bg-primary px-4 py-2.5 font-semibold text-primary-foreground"
         >
           등기부·보증금 안전 진단하러 가기
         </Link>
         <Link
           href="/tools/hug-check"
+          onClick={trackCta}
           className="rounded-md border px-4 py-2.5 font-semibold text-primary"
         >
           HUG 126% 보증보험 계산기

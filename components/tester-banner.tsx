@@ -27,14 +27,74 @@ export function isPlayStoreLive(
 
 export function TesterBanner({
   playStoreLive = isPlayStoreLive(),
+  variant = 'full',
 }: {
   playStoreLive?: boolean
+  /** compact: 홈 맨 위 한 줄 띠. 큰 박스가 첫 화면을 차지하지 않게 한다. */
+  variant?: 'full' | 'compact'
 } = {}) {
   useEffect(() => {
     track('tester_invite_shown', {
       properties: { surface: 'home', ...getAttribution() },
     })
   }, [])
+
+  if (variant === 'compact') {
+    return (
+      <aside
+        aria-label={playStoreLive ? '입주해 Android 앱 안내' : '안드로이드 테스터 모집'}
+        className="border-b bg-background"
+      >
+        <p className="mx-auto max-w-xl px-5 py-2.5 text-sm text-muted-foreground">
+          {playStoreLive ? (
+            <>
+              Android 앱 출시.{' '}
+              <a
+                href={PLAY_STORE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() =>
+                  track('install_guide_clicked', {
+                    properties: { surface: 'home', ...getAttribution() },
+                  })
+                }
+                className="font-semibold text-foreground underline underline-offset-4"
+              >
+                Google Play 설치
+              </a>
+              <span aria-hidden="true"> · </span>
+              <Link
+                href="/install?from=home_banner"
+                onClick={() =>
+                  track('install_guide_clicked', {
+                    properties: { surface: 'home', ...getAttribution() },
+                  })
+                }
+                className="underline underline-offset-4"
+              >
+                아이폰 안내
+              </Link>
+            </>
+          ) : (
+            <>
+              안드로이드 앱 테스터를 모집합니다.{' '}
+              <Link
+                href="/tester?from=home_banner"
+                onClick={() =>
+                  track('tester_invite_clicked', {
+                    properties: { surface: 'home', ...getAttribution() },
+                  })
+                }
+                className="font-semibold text-foreground underline underline-offset-4"
+              >
+                참여 방법 보기
+              </Link>
+            </>
+          )}
+        </p>
+      </aside>
+    )
+  }
 
   if (playStoreLive) {
     return (

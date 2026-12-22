@@ -47,6 +47,8 @@ describe('POST /api/analytics/event — 익명 보장', () => {
     'check_result_viewed',
     'tester_invite_shown',
     'tester_invite_clicked',
+    'tool_result_viewed',
+    'tool_cta_clicked',
   ] as const
 
   it.each(anonymousEvents)('%s 은 로그인 조회 자체를 하지 않는다', async (event) => {
@@ -116,6 +118,29 @@ describe('POST /api/analytics/event — 익명 보장', () => {
     const [, options] = vi.mocked(trackServer).mock.calls[0]
     expect(options).not.toHaveProperty('userId')
     expect(options).not.toHaveProperty('sessionId')
+  })
+
+  it('도구 이벤트와 /tools page_view는 로그인 상태여도 익명이고 금액을 버린다', async () => {
+    await POST(
+      request({
+        event_name: 'tool_result_viewed',
+        session_id: 'sess-1',
+        properties: { surface: 'web', tool: 'hug_check', deposit: 30000, user_id: userId },
+      })
+    )
+    await POST(
+      request({
+        event_name: 'page_view',
+        session_id: 'sess-1',
+        properties: { path: '/tools/hug-check' },
+      })
+    )
+
+    expect(getCurrentUser).not.toHaveBeenCalled()
+    expect(vi.mocked(trackServer).mock.calls).toEqual([
+      ['tool_result_viewed', { properties: { surface: 'web', tool: 'hug_check' } }],
+      ['page_view', { properties: { path: '/tools' } }],
+    ])
   })
 
   it('랜딩(/)의 page_view는 종전대로 집계된다 — /admin/waitlist가 이 행을 쓴다', async () => {
