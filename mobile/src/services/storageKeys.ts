@@ -42,3 +42,15 @@ export const LEASE_REMINDER_PREFERENCE_KEY = 'lease_reminders_enabled_v1';
 
 /** 기기 로컬에만 저장하는 보증금 점검 후보 집 목록(최대 5곳). 서버로 전송하지 않는다. */
 export const DEPOSIT_CANDIDATES_KEY = 'deposit_check_candidates_v1';
+
+/** 커뮤니티 이용약관(EULA) · 유해 콘텐츠 무관용 정책 동의 여부 (Apple Guideline 1.2). */
+export const COMMUNITY_EULA_ACCEPTED_KEY = 'community_eula_accepted_v1';
+
+/** 사용자가 피드에서 즉시 숨긴 커뮤니티 게시글 ID 목록. */
+export const HIDDEN_COMMUNITY_POSTS_KEY = 'community_hidden_posts_v1';
+
+/** 사용자가 즉시 숨긴 커뮤니티 댓글 ID 목록. */
+export const HIDDEN_COMMUNITY_COMMENTS_KEY = 'community_hidden_comments_v1';
+
+/** 사용자가 차단한 커뮤니티 작성자 키 목록. */
+export const BLOCKED_COMMUNITY_USERS_KEY = 'community_blocked_users_v1';

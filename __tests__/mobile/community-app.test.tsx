@@ -95,6 +95,7 @@ export const ActivityIndicator = () => React.createElement('span', null, '불러
 export const RefreshControl = () => null;
 export const StyleSheet = { create: s => s };
 export const Platform = { OS: 'ios', select: o => o.ios };
+export const Linking = { openURL: () => Promise.resolve() };
 export const Alert = {
   alert: (title, message) => { globalThis.__communityQA.alerts.push({ title, message }) },
 };
@@ -200,6 +201,7 @@ afterAll(() => {
 
 beforeEach(() => {
   storage.clear()
+  storage.set('community_eula_accepted_v1', 'true')
   alerts.length = 0
   fetchMock.mockReset()
   qa.__communityQA = { storage, alerts }
@@ -503,5 +505,54 @@ describe('C4·E1 — 읽을 수 있는 탭만, 웹과 같은 용어로', () => {
     await mountBoard('broker', [postRow({ id: 'x1', audience: 'broker', author_role: 'broker' })])
 
     expect(screen.queryByText('중개사무소')).toBeNull()
+  })
+})
+
+describe('Apple Guideline 1.2 — 커뮤니티 UGC 안전장치', () => {
+  it('EULA 미동의 상태에서는 게시글 등록을 막고 동의 후 등록을 허용한다', async () => {
+    storage.delete('community_eula_accepted_v1')
+    await mountBoard(null)
+    fireEvent.click(screen.getByText('지금 막히는 게 무엇인가요'))
+
+    fireEvent.change(screen.getByPlaceholderText('제목'), { target: { value: '계약 질문' } })
+    fireEvent.change(screen.getByPlaceholderText(/어떤 상황인지/), { target: { value: '특약 확인 부탁해요' } })
+    await act(async () => {
+      fireEvent.click(screen.getByText('올리기'))
+    })
+
+    expect(callsTo('/community/posts', 'POST')).toHaveLength(0)
+    expect(alerts.some((a) => a.title.includes('EULA'))).toBe(true)
+
+    await act(async () => {
+      fireEvent.click(screen.getByText('이용약관(EULA) 및 무관용 정책에 동의'))
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByText('올리기'))
+    })
+    expect(callsTo('/community/posts', 'POST')).toHaveLength(1)
+  })
+
+  it('유해 표현이 포함된 게시글은 서버 전송 전에 필터링한다', async () => {
+    await mountBoard(null)
+    fireEvent.click(screen.getByText('지금 막히는 게 무엇인가요'))
+    fireEvent.change(screen.getByPlaceholderText('제목'), { target: { value: '불법도박 카지노 홍보' } })
+    fireEvent.change(screen.getByPlaceholderText(/어떤 상황인지/), { target: { value: '가입하세요' } })
+    await act(async () => {
+      fireEvent.click(screen.getByText('올리기'))
+    })
+
+    expect(callsTo('/community/posts', 'POST')).toHaveLength(0)
+    expect(alerts.some((a) => a.title.includes('유해 콘텐츠 필터'))).toBe(true)
+  })
+
+  it('숨기기를 누르면 피드에서 해당 게시물이 즉시 사라지고 신고 연락처가 노출된다', async () => {
+    await mountBoard(null, [postRow({ id: 'p-hide', title: '숨길 테스트 글' })])
+    expect(screen.getByText('숨길 테스트 글')).toBeVisible()
+    expect(screen.getByText(/ipjuhae\.official@gmail\.com/)).toBeVisible()
+
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText('이 글 숨기기'))
+    })
+    await waitFor(() => expect(screen.queryByText('숨길 테스트 글')).toBeNull())
   })
 })

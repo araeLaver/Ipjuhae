@@ -28,6 +28,7 @@ export const View=element('div'), Text=element('span'), ScrollView=element('sect
 export const KeyboardAvoidingView=element('div');
 export const ActivityIndicator=()=>React.createElement('progress');
 export const StyleSheet={create:s=>s}; export const Alert={alert:()=>{}};
+export const Linking={openURL:()=>Promise.resolve()};
 export const Platform={OS:'ios', select:o=>o.ios};
 export const TextInput=({value,onChangeText,placeholder,style,multiline})=>React.createElement(multiline?'textarea':'input',{value:value??'',placeholder,style:flatten(style),onChange:e=>onChangeText&&onChangeText(e.target.value)});
 `)
@@ -38,9 +39,12 @@ export const TextInput=({value,onChangeText,placeholder,style,multiline})=>React
   writeFileSync(client, 'export const apiClient={get:(...args)=>globalThis.__communityQA.get(...args),post:(...args)=>globalThis.__communityQA.get(...args)};')
   const safeArea = join(dir, 'safe-area.js')
   writeFileSync(safeArea, `import React from 'react'; export const SafeAreaView=({children,style,edges=[]})=>React.createElement('div',{style,'data-safe-area-edges':edges.join(',')},children); export const useSafeAreaInsets=()=>({top:0,right:0,bottom:48,left:0});`)
+  const asyncStorage = join(dir, 'async-storage.js')
+  writeFileSync(asyncStorage, `const map = new Map(); export default { getItem: async k => map.get(k) ?? null, setItem: async (k,v) => { map.set(k,v) }, removeItem: async k => { map.delete(k) } };`)
   await build({ entryPoints:['mobile/src/screens/CommunityPostScreen.tsx'], bundle:true, platform:'node', format:'esm', outfile:join(dir,'screen.mjs'), external:['react'], plugins:[{name:'qa-native',setup(b){
     b.onResolve({filter:/^react-native$/},()=>({path:shim}))
     b.onResolve({filter:/^react-native-safe-area-context$/},()=>({path:safeArea}))
+    b.onResolve({filter:/async-storage$/},()=>({path:asyncStorage}))
     b.onResolve({filter:/^\.\/apiClient$/},()=>({path:client}))
   }}] })
   Screen = (await import(/* @vite-ignore */ pathToFileURL(join(dir,'screen.mjs')).href)).default

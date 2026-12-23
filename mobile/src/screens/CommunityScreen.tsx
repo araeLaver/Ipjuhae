@@ -8,7 +8,7 @@
  * 처음 들어온 사람이 읽을 것부터 봐야 다시 온다. 웹(/)과 같은 구성이다.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -22,6 +22,7 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  Linking,
 } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CompositeNavigationProp, useFocusEffect } from '@react-navigation/native';
@@ -39,6 +40,23 @@ import {
   readableAudiences,
   type CommunityAudience,
 } from '../lib/community';
+import {
+  acceptCommunityEula,
+  blockCommunityAuthor,
+  checkObjectionableContent,
+  clearCommunitySafetyFilters,
+  COMMUNITY_EULA_SUMMARY,
+  COMMUNITY_EULA_TITLE,
+  CommunitySafetyState,
+  DEFAULT_SAFETY_STATE,
+  hideCommunityPost,
+  loadCommunitySafetyState,
+  MODERATION_CONTACT_EMAIL,
+  MODERATION_SLA_MESSAGE,
+  MODERATION_TERMS_URL,
+  postAuthorBlockKey,
+  REPORT_REASONS,
+} from '../lib/communitySafety';
 import { colors } from '../theme';
 
 type Nav = CompositeNavigationProp<
@@ -93,6 +111,8 @@ const CommunityScreen: React.FC<Props> = ({ navigation }) => {
   const [submitting, setSubmitting] = useState(false);
   /** 연재별 펼침 여부. 18편을 한 번에 세우면 게시판이 화면 밖으로 밀린다. */
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [safety, setSafety] = useState<CommunitySafetyState>(DEFAULT_SAFETY_STATE);
+  const bodyInputRef = useRef<TextInput>(null);
 
   // 웹과 같은 판정으로 읽을 수 있는 판만 세운다(`lib/community.ts`).
   // 4탭을 고정으로 보여주고 누르면 막던 때에는, 읽을 수 없는 판이 있다는 걸
@@ -131,6 +151,7 @@ const CommunityScreen: React.FC<Props> = ({ navigation }) => {
 
   useFocusEffect(
     useCallback(() => {
+      void loadCommunitySafetyState().then(setSafety);
       load(tab);
     }, [load, tab])
   );
@@ -142,7 +163,12 @@ const CommunityScreen: React.FC<Props> = ({ navigation }) => {
   }, [load, tab]);
 
   const { guideSeries, guideCount, threads } = useMemo(() => {
-    const guides = posts.filter((p) => p.authorRole === 'admin');
+    const hiddenSet = new Set(safety.hiddenPostIds);
+    const blockedSet = new Set(safety.blockedAuthorKeys);
+    const visiblePosts = posts.filter(
+      (p) => !hiddenSet.has(p.id) && !blockedSet.has(postAuthorBlockKey(p.id))
+    );
+    const guides = visiblePosts.filter((p) => p.authorRole === 'admin');
     const bySeries = new Map<string, api.CommunityPost[]>();
     for (const g of guides) {
       const key = g.category ?? '안내';
@@ -153,9 +179,9 @@ const CommunityScreen: React.FC<Props> = ({ navigation }) => {
     return {
       guideSeries: [...bySeries.entries()],
       guideCount: guides.length,
-      threads: posts.filter((p) => p.authorRole !== 'admin'),
+      threads: visiblePosts.filter((p) => p.authorRole !== 'admin'),
     };
-  }, [posts]);
+  }, [posts, safety.hiddenPostIds, safety.blockedAuthorKeys]);
 
   /** 회차 번호를 떼고 제목만 남긴다. 목록에서는 연재명이 이미 머리에 있다. */
   const shortTitle = (t: string) => t.replace(/^.*?(\d+)화\.\s*/, '');
@@ -180,8 +206,81 @@ const CommunityScreen: React.FC<Props> = ({ navigation }) => {
     [tabs, userType]
   );
 
+  async function handleAcceptEula() {
+    await acceptCommunityEula();
+    setSafety((prev) => ({ ...prev, eulaAccepted: true }));
+  }
+
+  async function handleHidePost(postId: string) {
+    const next = await hideCommunityPost(safety, postId);
+    setSafety(next);
+  }
+
+  function handleReportPost(post: api.CommunityPost) {
+    Alert.alert('이 글을 신고할까요?', '신고 사유를 선택하면 피드에서 즉시 숨겨집니다.', [
+      { text: '취소', style: 'cancel' },
+      ...REPORT_REASONS.map((reason) => ({
+        text: reason,
+        onPress: async () => {
+          const next = await hideCommunityPost(safety, post.id);
+          setSafety(next);
+          try {
+            await api.reportCommunityPost(post.id, reason);
+          } catch {
+            // 서버 응답이 지연돼도 피드에서는 즉시 제거한다.
+          }
+          Alert.alert('신고 접수 완료', MODERATION_SLA_MESSAGE);
+        },
+      })),
+    ]);
+  }
+
+  function handleBlockAuthor(post: api.CommunityPost) {
+    Alert.alert(
+      '작성자를 차단할까요?',
+      '차단하면 이 작성자의 게시물이 피드에서 즉시 제거되며, 신고 내역이 관리팀에 전달되어 24시간 이내 검토·제재됩니다.',
+      [
+        { text: '취소', style: 'cancel' },
+        {
+          text: '차단하기',
+          style: 'destructive',
+          onPress: async () => {
+            const next = await blockCommunityAuthor(safety, postAuthorBlockKey(post.id), {
+              postId: post.id,
+            });
+            setSafety(next);
+            api.reportCommunityPost(post.id, '악성 사용자 차단 신고').catch(() => undefined);
+            Alert.alert('차단 완료', '해당 작성자가 차단되었고 게시물이 피드에서 즉시 제거되었습니다.');
+          },
+        },
+      ]
+    );
+  }
+
+  async function handleResetFilters() {
+    await clearCommunitySafetyFilters();
+    setSafety((prev) => ({
+      ...prev,
+      hiddenPostIds: [],
+      hiddenCommentIds: [],
+      blockedAuthorKeys: [],
+    }));
+  }
+
   async function submitPost() {
     if (!draftTitle.trim() || !draftBody.trim() || submitting) return;
+    if (!safety.eulaAccepted) {
+      Alert.alert(
+        COMMUNITY_EULA_TITLE,
+        '게시글을 올리려면 아래 커뮤니티 이용약관(EULA) 및 유해 콘텐츠 무관용 정책에 동의해 주세요.'
+      );
+      return;
+    }
+    const filterResult = checkObjectionableContent(`${draftTitle}\n${draftBody}`);
+    if (!filterResult.ok) {
+      Alert.alert('유해 콘텐츠 필터 안내', filterResult.reason);
+      return;
+    }
     setSubmitting(true);
     try {
       // 로그인하지 않아도 쓴다. 비로그인 글은 공용 판으로만 간다.
@@ -199,26 +298,50 @@ const CommunityScreen: React.FC<Props> = ({ navigation }) => {
   }
 
   const renderThread = ({ item }: { item: api.CommunityPost }) => (
-    <TouchableOpacity
-      style={styles.row}
-      onPress={() => navigation.navigate('CommunityPost', { postId: item.id })}
-    >
-      <View style={styles.metaRow}>
-        <Text style={styles.boardTag}>{AUDIENCE_LABELS[item.audience] ?? '전체'}</Text>
-        <Text style={styles.author}>{authorDisplayName(item.authorRole)}</Text>
-        {roleBadgeLabel(item.authorRole) ? (
-          <Text style={[styles.roleTag, styles.roleTagAdmin]}>{roleBadgeLabel(item.authorRole)}</Text>
-        ) : null}
-        <Text style={styles.time}>{timeAgo(item.createdAt)}</Text>
-      </View>
-      <Text style={styles.rowTitle} numberOfLines={2}>
-        {item.title}
-      </Text>
+    <View style={styles.row}>
+      <TouchableOpacity
+        onPress={() => navigation.navigate('CommunityPost', { postId: item.id })}
+      >
+        <View style={styles.metaRow}>
+          <Text style={styles.boardTag}>{AUDIENCE_LABELS[item.audience] ?? '전체'}</Text>
+          <Text style={styles.author}>{authorDisplayName(item.authorRole)}</Text>
+          {roleBadgeLabel(item.authorRole) ? (
+            <Text style={[styles.roleTag, styles.roleTagAdmin]}>{roleBadgeLabel(item.authorRole)}</Text>
+          ) : null}
+          <Text style={styles.time}>{timeAgo(item.createdAt)}</Text>
+        </View>
+        <Text style={styles.rowTitle} numberOfLines={2}>
+          {item.title}
+        </Text>
+      </TouchableOpacity>
       <View style={styles.statRow}>
         <Text style={styles.stat}>댓글 {item.commentCount}</Text>
         <Text style={styles.stat}>조회 {item.viewCount}</Text>
+        <View style={styles.rowModActions}>
+          <TouchableOpacity
+            onPress={() => handleHidePost(item.id)}
+            hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+            accessibilityLabel="이 글 숨기기"
+          >
+            <Text style={styles.modActionText}>숨기기</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => handleReportPost(item)}
+            hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+            accessibilityLabel="이 글 신고"
+          >
+            <Text style={styles.modActionText}>신고</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => handleBlockAuthor(item)}
+            hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+            accessibilityLabel="작성자 차단"
+          >
+            <Text style={styles.modActionDanger}>차단</Text>
+          </TouchableOpacity>
+        </View>
       </View>
-    </TouchableOpacity>
+    </View>
   );
 
   const header = (
@@ -242,6 +365,30 @@ const CommunityScreen: React.FC<Props> = ({ navigation }) => {
           <Text style={styles.askInputText}>지금 막히는 게 무엇인가요</Text>
         </TouchableOpacity>
         <Text style={styles.askNote}>운영자가 직접 답합니다. 가입하지 않아도 익명으로 쓸 수 있어요.</Text>
+      </View>
+
+      <View style={styles.safetyBanner}>
+        <Text style={styles.safetyBannerText}>
+          유해 콘텐츠·악성 사용자 무관용 원칙 · 신고 시 24시간 이내 삭제 및 제재
+        </Text>
+        <View style={styles.safetyBannerLinks}>
+          <TouchableOpacity
+            onPress={() =>
+              Linking.openURL(
+                `mailto:${MODERATION_CONTACT_EMAIL}?subject=${encodeURIComponent('[입주해] 커뮤니티 유해 콘텐츠 신고')}`
+              )
+            }
+          >
+            <Text style={styles.safetyLink}>신고·문의: {MODERATION_CONTACT_EMAIL}</Text>
+          </TouchableOpacity>
+          {safety.hiddenPostIds.length + safety.blockedAuthorKeys.length > 0 ? (
+            <TouchableOpacity onPress={handleResetFilters}>
+              <Text style={styles.safetyResetLink}>
+                숨김·차단 해제 ({safety.hiddenPostIds.length})
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
       </View>
 
       {guideCount > 0 && (
@@ -344,8 +491,11 @@ const CommunityScreen: React.FC<Props> = ({ navigation }) => {
           value={draftTitle}
           onChangeText={setDraftTitle}
           maxLength={200}
+          returnKeyType="next"
+          onSubmitEditing={() => bodyInputRef.current?.focus()}
         />
         <TextInput
+          ref={bodyInputRef}
           style={styles.modalBodyInput}
           placeholder="어떤 상황인지 적어주세요. 지역은 동까지만, 주소와 건물명은 적지 말아주세요."
           placeholderTextColor={colors.faint}
@@ -355,6 +505,26 @@ const CommunityScreen: React.FC<Props> = ({ navigation }) => {
           textAlignVertical="top"
           maxLength={10000}
         />
+
+        {!safety.eulaAccepted ? (
+          <View style={styles.eulaBanner}>
+            <Text style={styles.eulaBannerTitle}>{COMMUNITY_EULA_TITLE}</Text>
+            <Text style={styles.eulaBannerDesc}>{COMMUNITY_EULA_SUMMARY}</Text>
+            <View style={styles.eulaBannerActions}>
+              <TouchableOpacity
+                style={styles.eulaAgreeBtn}
+                onPress={handleAcceptEula}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: false }}
+              >
+                <Text style={styles.eulaAgreeBtnText}>이용약관(EULA) 및 무관용 정책에 동의</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => Linking.openURL(MODERATION_TERMS_URL)}>
+                <Text style={styles.eulaTermsLink}>약관 보기</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : null}
 
         {/* 어디에 올라가는지 모른 채 올리기를 누르는 상태를 없앤다.
             선택 버튼은 권한 있는 사용자에게만 보이지만, 대상 문구는 비로그인 포함 전원에게 보인다.
@@ -538,8 +708,60 @@ const styles = StyleSheet.create({
   roleTagAdmin: { backgroundColor: colors.primary, color: colors.white, borderColor: 'transparent' },
   time: { fontSize: 11, color: colors.faint, marginLeft: 'auto' },
   rowTitle: { fontSize: 15, fontWeight: '600', color: colors.ink, lineHeight: 21 },
-  statRow: { flexDirection: 'row', gap: 12, marginTop: 8 },
+  statRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
   stat: { fontSize: 11, color: colors.faint },
+  rowModActions: { flexDirection: 'row', alignItems: 'center', gap: 10, marginLeft: 'auto' },
+  modActionText: { fontSize: 11.5, color: colors.muted, textDecorationLine: 'underline' },
+  modActionDanger: { fontSize: 11.5, color: '#C0392B', fontWeight: '600' },
+
+  safetyBanner: {
+    marginHorizontal: 20,
+    marginTop: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  safetyBannerText: { fontSize: 11.5, color: colors.muted, lineHeight: 17 },
+  safetyBannerLinks: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  safetyLink: { fontSize: 11.5, fontWeight: '600', color: colors.primaryInk, textDecorationLine: 'underline' },
+  safetyResetLink: { fontSize: 11.5, fontWeight: '600', color: colors.muted, textDecorationLine: 'underline' },
+
+  eulaBanner: {
+    marginHorizontal: 20,
+    marginTop: 10,
+    padding: 12,
+    borderRadius: 10,
+    backgroundColor: colors.tint,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  eulaBannerTitle: { fontSize: 12.5, fontWeight: '700', color: colors.ink },
+  eulaBannerDesc: { fontSize: 11.5, color: colors.muted, lineHeight: 17, marginTop: 4 },
+  eulaBannerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 8,
+    gap: 10,
+  },
+  eulaAgreeBtn: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+  eulaAgreeBtnText: { fontSize: 12, fontWeight: '700', color: colors.white },
+  eulaTermsLink: { fontSize: 12, color: colors.primaryInk, textDecorationLine: 'underline' },
 
   modal: { flex: 1, backgroundColor: colors.background },
   modalHead: {

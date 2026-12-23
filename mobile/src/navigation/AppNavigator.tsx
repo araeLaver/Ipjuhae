@@ -11,7 +11,7 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../contexts/AuthContext';
 import SessionExpiredBanner from '../components/SessionExpiredBanner';
@@ -80,6 +80,44 @@ const GuestTab = createBottomTabNavigator<{
 const TabIndicator = ({ focused }: { focused: boolean }) => (
   <View style={[styles.tabDot, focused && styles.tabDotActive]} />
 );
+
+/**
+ * iOS/iPadOS 27 네이티브 스택 뒤로가기(Return) 버튼 무응답 이슈를 원천 차단하기 위해
+ * 명시적인 JS 터치 영역(headerLeft)으로 뒤로가기를 제공한다.
+ */
+const HeaderBackButton = ({
+  onPress,
+  label = '뒤로',
+}: {
+  onPress: () => void;
+  label?: string;
+}) => (
+  <TouchableOpacity
+    onPress={onPress}
+    hitSlop={{ top: 12, bottom: 12, left: 12, right: 16 }}
+    style={styles.headerBackBtn}
+    accessibilityRole="button"
+    accessibilityLabel={label}
+  >
+    <Text style={styles.headerBackArrow}>‹</Text>
+    <Text style={styles.headerBackLabel}>{label}</Text>
+  </TouchableOpacity>
+);
+
+const buildStackHeaderOptions =
+  (title: string, backLabel = '뒤로') =>
+  ({ navigation }: { navigation: { canGoBack: () => boolean; goBack: () => void; navigate: (name: 'Main') => void } }) => ({
+    headerShown: true,
+    headerTitle: title,
+    headerTintColor: '#191F28',
+    headerBackVisible: false,
+    headerLeft: () => (
+      <HeaderBackButton
+        label={backLabel}
+        onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main'))}
+      />
+    ),
+  });
 
 const AuthNavigator = () => (
   <AuthStack.Navigator screenOptions={{ headerShown: false }}>
@@ -175,132 +213,78 @@ const AppNavigator = () => {
               <Stack.Screen
                 name="Listings"
                 component={ListingsScreen}
-                options={{
-                  headerShown: true,
-                  headerTitle: '매물 검색',
-                  headerBackTitle: '뒤로',
-                  headerTintColor: '#191F28',
-                }}
+                options={buildStackHeaderOptions('매물 검색')}
               />
               <Stack.Screen
                 name="Messages"
                 component={MessagesScreen}
-                options={{
-                  headerShown: true,
-                  headerTitle: '메시지',
-                  headerBackTitle: '뒤로',
-                  headerTintColor: '#191F28',
-                }}
+                options={buildStackHeaderOptions('메시지')}
               />
               <Stack.Screen
                 name="ContractTalk"
                 component={ContractTalkScreen}
-                options={{
-                  headerShown: true,
-                  headerTitle: '계약 전 대화',
-                  headerBackTitle: '뒤로',
-                  headerTintColor: '#191F28',
-                }}
+                options={buildStackHeaderOptions('계약 전 대화')}
               />
               <Stack.Screen
                 name="TrustCenter"
                 component={TrustCenterScreen}
-                options={{
-                  headerShown: true,
-                  headerTitle: '신뢰센터 · Trust Card',
-                  headerBackTitle: '뒤로',
-                  headerTintColor: '#191F28',
-                }}
+                options={buildStackHeaderOptions('신뢰센터 · Trust Card')}
               />
               <Stack.Screen
                 name="ListingDetail"
                 component={ListingDetailScreen}
-                options={{
-                  headerShown: true,
-                  headerTitle: '매물 상세',
-                  headerBackTitle: '뒤로',
-                  headerTintColor: '#191F28',
-                }}
+                options={buildStackHeaderOptions('매물 상세')}
               />
               <Stack.Screen
                 name="Matches"
                 component={MatchesScreen}
-                options={{
-                  headerShown: true,
-                  headerTitle: 'AI 매칭',
-                  headerBackTitle: '뒤로',
-                  headerTintColor: '#191F28',
-                }}
+                options={buildStackHeaderOptions('AI 매칭')}
               />
               <Stack.Screen
                 name="Verification"
                 component={VerificationScreen}
-                options={{
-                  headerShown: true,
-                  headerTitle: '인증 관리',
-                  headerBackTitle: '뒤로',
-                  headerTintColor: '#191F28',
-                }}
+                options={buildStackHeaderOptions('인증 관리')}
               />
               <Stack.Screen
                 name="Properties"
                 component={PropertiesScreen}
-                options={{
-                  headerShown: true,
-                  headerTitle: '매물 관리',
-                  headerBackTitle: '뒤로',
-                  headerTintColor: '#191F28',
-                }}
+                options={buildStackHeaderOptions('매물 관리')}
               />
               <Stack.Screen
                 name="TenantBrowse"
                 component={TenantBrowseScreen}
-                options={{
-                  headerShown: true,
-                  headerTitle: '세입자 탐색',
-                  headerBackTitle: '뒤로',
-                  headerTintColor: '#191F28',
-                }}
+                options={buildStackHeaderOptions('세입자 탐색')}
               />
               <Stack.Screen
                 name="ChatRoom"
                 component={ChatRoomScreen}
-                options={({ route }) => ({
+                options={({ route, navigation }) => ({
                   headerShown: true,
                   headerTitle: route.params.otherUserName || '대화',
-                  headerBackTitle: '뒤로',
                   headerTintColor: '#191F28',
+                  headerBackVisible: false,
+                  headerLeft: () => (
+                    <HeaderBackButton
+                      label="뒤로"
+                      onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Main'))}
+                    />
+                  ),
                 })}
               />
               <Stack.Screen
                 name="NotificationSettings"
                 component={NotificationSettingsScreen}
-                options={{
-                  headerShown: true,
-                  headerTitle: '알림 설정',
-                  headerBackTitle: '뒤로',
-                  headerTintColor: '#191F28',
-                }}
+                options={buildStackHeaderOptions('알림 설정')}
               />
               <Stack.Screen
                 name="Settings"
                 component={SettingsScreen}
-                options={{
-                  headerShown: true,
-                  headerTitle: '설정',
-                  headerBackTitle: '뒤로',
-                  headerTintColor: '#191F28',
-                }}
+                options={buildStackHeaderOptions('설정')}
               />
               <Stack.Screen
                 name="CommunityPost"
                 component={CommunityPostScreen}
-                options={{
-                  headerShown: true,
-                  headerTitle: '',
-                  headerBackTitle: '커뮤니티',
-                  headerTintColor: '#191F28',
-                }}
+                options={buildStackHeaderOptions('', '커뮤니티')}
               />
             </>
           ) : (
@@ -309,12 +293,7 @@ const AppNavigator = () => {
               <Stack.Screen
                 name="CommunityPost"
                 component={CommunityPostScreen}
-                options={{
-                  headerShown: true,
-                  headerTitle: '',
-                  headerBackTitle: '커뮤니티',
-                  headerTintColor: '#191F28',
-                }}
+                options={buildStackHeaderOptions('', '커뮤니티')}
               />
               <Stack.Screen name="Auth" component={AuthNavigator} />
             </>
@@ -342,6 +321,24 @@ const styles = StyleSheet.create({
   },
   tabDotActive: {
     backgroundColor: '#F0663F',
+  },
+  headerBackBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 6,
+    paddingRight: 12,
+  },
+  headerBackArrow: {
+    fontSize: 26,
+    lineHeight: 28,
+    color: '#191F28',
+    marginRight: 2,
+    marginTop: -2,
+  },
+  headerBackLabel: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#191F28',
   },
 });
 
