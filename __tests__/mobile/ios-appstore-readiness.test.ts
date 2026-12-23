@@ -53,4 +53,25 @@ describe('iOS App Store readiness (mobile/app.json)', () => {
     expect(pluginSource).toContain('UIWindowSceneDelegate')
     expect(pluginSource).toContain('configurationForConnecting')
   })
+
+  it('uses explicit JS HeaderBackButton on stack screens to avoid iOS/iPadOS 27 unresponsive native back buttons (Guideline 2.1a)', () => {
+    const navSource = readFileSync(
+      join(process.cwd(), 'mobile', 'src', 'navigation', 'AppNavigator.tsx'),
+      'utf-8',
+    )
+    expect(navSource).toContain('HeaderBackButton')
+    expect(navSource).toContain('headerBackVisible: false')
+    expect(navSource).toContain('headerLeft:')
+  })
+
+  it('provides UGC EULA zero-tolerance policy, objectionable filter, 24h SLA, and in-app contact info (Guideline 1.2)', () => {
+    const safetySource = readFileSync(
+      join(process.cwd(), 'mobile', 'src', 'lib', 'communitySafety.ts'),
+      'utf-8',
+    )
+    expect(safetySource).toContain('Zero Tolerance')
+    expect(safetySource).toContain('24시간')
+    expect(safetySource).toContain('ipjuhae.official@gmail.com')
+    expect(safetySource).toContain('checkObjectionableContent')
+  })
 })

@@ -18,6 +18,7 @@ import { RootStackParamList } from '../navigation/AppNavigator';
 import { useAuth } from '../contexts/AuthContext';
 import Constants from 'expo-constants';
 import * as api from '../services/api';
+import { clearCommunitySafetyFilters, MODERATION_CONTACT_EMAIL } from '../lib/communitySafety';
 import { clearLeaseReminderData } from '../services/notificationService';
 
 type SettingsScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'Settings'>;
@@ -99,7 +100,28 @@ const SettingsScreen: React.FC<Props> = ({ navigation }) => {
         { icon: '🗓️', label: '계약 전 대화 · 보낸/받은 요청', type:'link',onPress:()=>navigation.navigate('ContractTalk') },
         { icon: '📋', label: '이용약관', type: 'link', onPress: () => Linking.openURL('https://www.ipjuhae.com/terms') },
         { icon: '🔐', label: '개인정보처리방침', type: 'link', onPress: () => Linking.openURL('https://www.ipjuhae.com/privacy') },
-        { icon: '📧', label: '고객센터', type: 'link', onPress: () => Linking.openURL('mailto:ipjuhae.official@gmail.com') },
+        {
+          icon: '🚫',
+          label: '차단·숨긴 커뮤니티 글 초기화',
+          type: 'action',
+          onPress: () =>
+            Alert.alert('차단·숨김 해제', '숨긴 게시물과 차단한 작성자 목록을 초기화할까요?', [
+              { text: '취소', style: 'cancel' },
+              {
+                text: '초기화',
+                onPress: async () => {
+                  await clearCommunitySafetyFilters();
+                  Alert.alert('완료', '차단·숨김 목록이 초기화되었습니다.');
+                },
+              },
+            ]),
+        },
+        {
+          icon: '📧',
+          label: '고객센터 · 유해 콘텐츠 신고',
+          type: 'link',
+          onPress: () => Linking.openURL(`mailto:${MODERATION_CONTACT_EMAIL}`),
+        },
       ],
     },
     {

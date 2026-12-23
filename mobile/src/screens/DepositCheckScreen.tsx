@@ -14,6 +14,7 @@ import {
   TextInput,
   TouchableOpacity,
   KeyboardAvoidingView,
+  Keyboard,
   Platform,
   Share,
 } from 'react-native';
@@ -91,6 +92,8 @@ const Field: React.FC<FieldProps> = ({ label, hint, value, onChange, placeholder
         value={value}
         onChangeText={(t) => onChange(t.replace(/[^0-9]/g, ''))}
         keyboardType="number-pad"
+        returnKeyType="done"
+        onSubmitEditing={() => Keyboard.dismiss()}
         placeholder={placeholder}
         placeholderTextColor={colors.faint}
         maxLength={9}

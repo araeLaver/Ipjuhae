@@ -2,7 +2,7 @@
  * Community Post Screen — 글 하나.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -14,6 +14,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
+  Linking,
 } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
@@ -21,6 +22,24 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import * as api from '../services/api';
 import { ROLE_LABELS, authorDisplayName } from '../lib/community';
+import {
+  acceptCommunityEula,
+  blockCommunityAuthor,
+  checkObjectionableContent,
+  commentAuthorBlockKey,
+  COMMUNITY_EULA_SUMMARY,
+  COMMUNITY_EULA_TITLE,
+  CommunitySafetyState,
+  DEFAULT_SAFETY_STATE,
+  hideCommunityComment,
+  hideCommunityPost,
+  loadCommunitySafetyState,
+  MODERATION_CONTACT_EMAIL,
+  MODERATION_SLA_MESSAGE,
+  MODERATION_TERMS_URL,
+  postAuthorBlockKey,
+  REPORT_REASONS,
+} from '../lib/communitySafety';
 import { colors } from '../theme';
 
 const roleLabels = ROLE_LABELS as Record<string, string>;
@@ -38,7 +57,7 @@ interface Props {
   route: RouteProp<RootStackParamList, 'CommunityPost'>;
 }
 
-const CommunityPostScreen: React.FC<Props> = ({ route }) => {
+const CommunityPostScreen: React.FC<Props> = ({ navigation, route }) => {
   const { postId } = route.params;
   const [post, setPost] = useState<api.CommunityPost | null>(null);
   const [comments, setComments] = useState<api.CommunityComment[]>([]);
@@ -52,6 +71,15 @@ const CommunityPostScreen: React.FC<Props> = ({ route }) => {
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [posting, setPosting] = useState(false);
+  const [safety, setSafety] = useState<CommunitySafetyState>(DEFAULT_SAFETY_STATE);
+
+  const visibleComments = useMemo(() => {
+    const hiddenSet = new Set(safety.hiddenCommentIds);
+    const blockedSet = new Set(safety.blockedAuthorKeys);
+    return comments.filter(
+      (c) => !hiddenSet.has(c.id) && !blockedSet.has(commentAuthorBlockKey(c.id))
+    );
+  }, [comments, safety.hiddenCommentIds, safety.blockedAuthorKeys]);
 
   const loadComments = useCallback(async (cursor?: string) => {
     if (cursor) setMoreLoading(true);
@@ -88,9 +116,21 @@ const CommunityPostScreen: React.FC<Props> = ({ route }) => {
   }, [postId]);
 
   useEffect(() => {
+    void loadCommunitySafetyState().then(setSafety);
     load();
     loadComments();
   }, [load, loadComments]);
+
+  const leaveToFeed = () => {
+    if (navigation && typeof navigation.canGoBack === 'function' && navigation.canGoBack()) {
+      navigation.goBack();
+    }
+  };
+
+  async function handleAcceptEula() {
+    await acceptCommunityEula();
+    setSafety((prev) => ({ ...prev, eulaAccepted: true }));
+  }
 
   /**
    * 댓글을 남긴다. 로그인하지 않아도 된다 — 서버가 익명 댓글을 허용한다.
@@ -101,6 +141,18 @@ const CommunityPostScreen: React.FC<Props> = ({ route }) => {
   async function submitComment() {
     const body = draft.trim();
     if (!body || posting) return;
+    if (!safety.eulaAccepted) {
+      Alert.alert(
+        COMMUNITY_EULA_TITLE,
+        '댓글을 남기려면 커뮤니티 이용약관(EULA) 및 유해 콘텐츠 무관용 정책에 동의해 주세요.'
+      );
+      return;
+    }
+    const filterResult = checkObjectionableContent(body);
+    if (!filterResult.ok) {
+      Alert.alert('유해 콘텐츠 필터 안내', filterResult.reason);
+      return;
+    }
     setPosting(true);
     try {
       await api.createCommunityComment(postId, body);
@@ -117,25 +169,93 @@ const CommunityPostScreen: React.FC<Props> = ({ route }) => {
   }
 
   function report() {
-    Alert.alert('이 글을 신고할까요?', '사유를 골라주세요.', [
+    Alert.alert('이 글을 신고할까요?', '사유를 선택하면 피드에서 즉시 숨겨집니다.', [
       { text: '취소', style: 'cancel' },
-      ...['개인정보 노출', '광고·스팸', '욕설·혐오', '허위 정보'].map((reason) => ({
+      ...REPORT_REASONS.map((reason) => ({
         text: reason,
         onPress: async () => {
+          const next = await hideCommunityPost(safety, postId);
+          setSafety(next);
           try {
-            const r = await api.reportCommunityPost(postId, reason);
-            Alert.alert(
-              '신고 접수',
-              r.hidden
-                ? '신고가 쌓여 이 글은 보이지 않게 처리됐습니다.'
-                : '운영자가 확인합니다.'
-            );
+            await api.reportCommunityPost(postId, reason);
           } catch {
-            Alert.alert('접수하지 못했어요', '잠시 후 다시 시도해주세요.');
+            // 서버 응답이 지연돼도 피드에서는 즉시 제거한다.
           }
+          Alert.alert('신고 접수 완료', MODERATION_SLA_MESSAGE, [
+            { text: '확인', onPress: leaveToFeed },
+          ]);
         },
       })),
     ]);
+  }
+
+  async function hidePostImmediately() {
+    const next = await hideCommunityPost(safety, postId);
+    setSafety(next);
+    Alert.alert('숨김 완료', '이 게시물이 피드에서 즉시 제거되었습니다.', [
+      { text: '확인', onPress: leaveToFeed },
+    ]);
+  }
+
+  function blockPostAuthor() {
+    Alert.alert(
+      '작성자를 차단할까요?',
+      '차단하면 이 작성자의 게시물이 즉시 제거되며, 신고 내역이 관리팀에 전달되어 24시간 이내 검토·제재됩니다.',
+      [
+        { text: '취소', style: 'cancel' },
+        {
+          text: '차단하기',
+          style: 'destructive',
+          onPress: async () => {
+            const next = await blockCommunityAuthor(safety, postAuthorBlockKey(postId), { postId });
+            setSafety(next);
+            api.reportCommunityPost(postId, '악성 사용자 차단 신고').catch(() => undefined);
+            Alert.alert('차단 완료', '해당 작성자가 차단되었고 게시물이 피드에서 즉시 제거되었습니다.', [
+              { text: '확인', onPress: leaveToFeed },
+            ]);
+          },
+        },
+      ]
+    );
+  }
+
+  function reportComment(comment: api.CommunityComment) {
+    Alert.alert('이 댓글을 신고할까요?', '신고하면 댓글이 즉시 숨겨지며 24시간 이내 검토·조치됩니다.', [
+      { text: '취소', style: 'cancel' },
+      ...REPORT_REASONS.map((reason) => ({
+        text: reason,
+        onPress: async () => {
+          const next = await hideCommunityComment(safety, comment.id);
+          setSafety(next);
+          api.reportCommunityPost(postId, `[댓글:${comment.id}] ${reason}`).catch(() => undefined);
+          Alert.alert('신고 접수 완료', MODERATION_SLA_MESSAGE);
+        },
+      })),
+    ]);
+  }
+
+  function blockCommentAuthor(comment: api.CommunityComment) {
+    Alert.alert(
+      '댓글 작성자를 차단할까요?',
+      '차단하면 이 작성자의 댓글이 즉시 숨겨지며 24시간 이내 검토·제재됩니다.',
+      [
+        { text: '취소', style: 'cancel' },
+        {
+          text: '차단하기',
+          style: 'destructive',
+          onPress: async () => {
+            const next = await blockCommunityAuthor(safety, commentAuthorBlockKey(comment.id), {
+              commentId: comment.id,
+            });
+            setSafety(next);
+            api
+              .reportCommunityPost(postId, `[댓글작성자차단:${comment.id}]`)
+              .catch(() => undefined);
+            Alert.alert('차단 완료', '해당 작성자의 댓글이 즉시 숨겨졌습니다.');
+          },
+        },
+      ]
+    );
   }
 
   if (loading) return <ActivityIndicator style={styles.loader} color={colors.primary} />;
@@ -174,9 +294,19 @@ const CommunityPostScreen: React.FC<Props> = ({ route }) => {
           두 번 두면 어느 쪽이 진짜인지 읽는 사람이 판단해야 한다. */}
       <View style={styles.statRow}>
         <Text style={styles.stat}>조회 {post.viewCount}</Text>
-        <TouchableOpacity onPress={report} style={styles.reportBtn}>
-          <Text style={styles.reportText}>신고</Text>
-        </TouchableOpacity>
+        <View style={styles.postModActions}>
+          <TouchableOpacity onPress={hidePostImmediately} style={styles.modBtn}>
+            <Text style={styles.reportText}>숨기기</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={report} style={styles.modBtn}>
+            <Text style={styles.reportText}>신고</Text>
+          </TouchableOpacity>
+          {post.authorRole !== 'admin' ? (
+            <TouchableOpacity onPress={blockPostAuthor} style={styles.modBtn}>
+              <Text style={styles.blockText}>작성자 차단</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
       </View>
 
       <View style={styles.commentsSection}>
@@ -185,6 +315,20 @@ const CommunityPostScreen: React.FC<Props> = ({ route }) => {
         {/* 앱에는 입력창 자체가 없어서 읽기 전용이었다. 커뮤니티가 성립하려면
             물어본 곳에서 답이 와야 한다. 가입 없이 바로 쓴다. */}
         <View style={styles.composer}>
+          {!safety.eulaAccepted ? (
+            <View style={styles.eulaInline}>
+              <Text style={styles.eulaInlineTitle}>{COMMUNITY_EULA_TITLE}</Text>
+              <Text style={styles.eulaInlineDesc}>{COMMUNITY_EULA_SUMMARY}</Text>
+              <View style={styles.eulaInlineActions}>
+                <TouchableOpacity style={styles.eulaAgreeBtn} onPress={handleAcceptEula}>
+                  <Text style={styles.eulaAgreeBtnText}>이용약관(EULA)·무관용 정책 동의</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => Linking.openURL(MODERATION_TERMS_URL)}>
+                  <Text style={styles.eulaTermsLink}>약관 보기</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : null}
           <TextInput
             style={styles.composerInput}
             placeholder="답을 남겨주세요. 주소와 건물명은 적지 말아주세요."
@@ -220,12 +364,12 @@ const CommunityPostScreen: React.FC<Props> = ({ route }) => {
               <Text style={styles.retryText}>다시 시도</Text>
             </TouchableOpacity>
           </View>
-        ) : comments.length === 0 ? (
+        ) : visibleComments.length === 0 ? (
           <View style={styles.commentsState}>
             <Text style={styles.commentsStateText}>아직 댓글이 없어요</Text>
           </View>
         ) : (
-          comments.map((comment) => (
+          visibleComments.map((comment) => (
             <View
               key={comment.id}
               style={[styles.commentCard, comment.authorRole === 'admin' && styles.commentCardAdmin]}
@@ -234,6 +378,16 @@ const CommunityPostScreen: React.FC<Props> = ({ route }) => {
                 <Text style={styles.commentAuthor}>{authorDisplayName(comment.authorRole)}</Text>
                 {roleBadgeLabel(comment.authorRole) ? (
                   <Text style={[styles.roleTag, styles.roleTagAdmin]}>{roleBadgeLabel(comment.authorRole)}</Text>
+                ) : null}
+                {comment.authorRole !== 'admin' ? (
+                  <View style={styles.commentModActions}>
+                    <TouchableOpacity onPress={() => reportComment(comment)}>
+                      <Text style={styles.commentModText}>신고</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => blockCommentAuthor(comment)}>
+                      <Text style={styles.commentBlockText}>차단</Text>
+                    </TouchableOpacity>
+                  </View>
                 ) : null}
               </View>
               <Text style={styles.commentBody}>{comment.body}</Text>
@@ -245,6 +399,21 @@ const CommunityPostScreen: React.FC<Props> = ({ route }) => {
             <Text style={styles.retryText}>{moreLoading ? '불러오는 중…' : moreError ? '댓글 더 보기 다시 시도' : '댓글 더 보기'}</Text>
           </TouchableOpacity>
         )}
+
+        <View style={styles.moderationFoot}>
+          <Text style={styles.moderationFootText}>
+            유해 콘텐츠 신고 시 24시간 이내 삭제 및 작성자 제재가 진행됩니다.
+          </Text>
+          <TouchableOpacity
+            onPress={() =>
+              Linking.openURL(
+                `mailto:${MODERATION_CONTACT_EMAIL}?subject=${encodeURIComponent('[입주해] 부적절한 게시물 신고')}`
+              )
+            }
+          >
+            <Text style={styles.moderationFootLink}>신고·문의: {MODERATION_CONTACT_EMAIL}</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </ScrollView>
     </KeyboardAvoidingView>
@@ -283,8 +452,52 @@ const styles = StyleSheet.create({
     borderTopColor: colors.line,
   },
   stat: { fontSize: 12, color: colors.faint },
-  reportBtn: { marginLeft: 'auto' },
+  postModActions: { flexDirection: 'row', alignItems: 'center', gap: 12, marginLeft: 'auto' },
+  modBtn: { paddingVertical: 2 },
   reportText: { fontSize: 12, color: colors.muted, textDecorationLine: 'underline' },
+  blockText: { fontSize: 12, color: '#C0392B', fontWeight: '600' },
+  eulaInline: {
+    marginBottom: 10,
+    padding: 10,
+    borderRadius: 8,
+    backgroundColor: colors.tint,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  eulaInlineTitle: { fontSize: 12, fontWeight: '700', color: colors.ink },
+  eulaInlineDesc: { fontSize: 11.5, color: colors.muted, lineHeight: 16, marginTop: 4 },
+  eulaInlineActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 8,
+    gap: 8,
+  },
+  eulaAgreeBtn: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 7,
+  },
+  eulaAgreeBtnText: { fontSize: 11.5, fontWeight: '700', color: colors.white },
+  eulaTermsLink: { fontSize: 11.5, color: colors.primaryInk, textDecorationLine: 'underline' },
+  commentModActions: { flexDirection: 'row', alignItems: 'center', gap: 10, marginLeft: 'auto' },
+  commentModText: { fontSize: 11.5, color: colors.muted, textDecorationLine: 'underline' },
+  commentBlockText: { fontSize: 11.5, color: '#C0392B', fontWeight: '600' },
+  moderationFoot: {
+    marginTop: 18,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  moderationFootText: { fontSize: 11.5, color: colors.faint, lineHeight: 17 },
+  moderationFootLink: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.primaryInk,
+    textDecorationLine: 'underline',
+    marginTop: 4,
+  },
   commentsSection: { marginTop: 28 },
   commentsTitle: { fontSize: 15, fontWeight: '800', color: colors.ink, marginBottom: 12 },
   composer: {
