@@ -2,7 +2,7 @@
   "expo": {
     "name": "입주해",
     "slug": "ipjuhae",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -65,7 +65,7 @@
         "backgroundColor": "#f0663f"
       },
       "package": "com.ipjuhae.app",
-      "versionCode": 17,
+      "versionCode": 19,
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",

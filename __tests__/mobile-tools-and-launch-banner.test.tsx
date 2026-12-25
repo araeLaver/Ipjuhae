@@ -6,7 +6,9 @@ import { TextEncoder } from 'node:util'
 import {
   TesterBanner,
   PLAY_STORE_URL,
+  APP_STORE_URL,
   isPlayStoreLive,
+  isAppStoreLive,
 } from '@/components/tester-banner'
 
 vi.mock('@/lib/analytics-client', () => ({
@@ -142,5 +144,20 @@ describe('TesterBanner beta vs Play Store live toggle', () => {
   it('compact variant keeps the tester path while the store is not live', () => {
     render(<TesterBanner playStoreLive={false} variant="compact" />)
     expect(screen.getByRole('link', { name: '참여 방법 보기' }).getAttribute('href')).toBe('/tester?from=home_banner')
+  })
+
+  it('defaults appStoreLive to false and switches to App Store links when enabled', () => {
+    expect(isAppStoreLive(undefined)).toBe(false)
+    expect(isAppStoreLive('false')).toBe(false)
+    expect(isAppStoreLive('true')).toBe(true)
+
+    render(<TesterBanner playStoreLive={true} appStoreLive={true} variant="compact" />)
+    expect(screen.getByRole('link', { name: 'App Store 설치' }).getAttribute('href')).toBe(APP_STORE_URL)
+  })
+
+  it('renders App Store download button in full banner when appStoreLive is true', () => {
+    render(<TesterBanner playStoreLive={true} appStoreLive={true} />)
+    expect(screen.getByText('입주해 Android · iOS 앱이 정식 출시되었습니다')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'App Store에서 무료 다운로드' }).getAttribute('href')).toBe(APP_STORE_URL)
   })
 })
