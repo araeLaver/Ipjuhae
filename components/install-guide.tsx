@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from 'react'
 import { Card } from '@/components/ui/card'
-import { APP_STORE_URL, isAppStoreLive, PLAY_STORE_URL } from '@/components/tester-banner'
+import { APP_STORE_URL, isAppStoreLive, PLAY_STORE_URL } from '@/lib/store-links'
 
 type Platform = 'android' | 'ios' | 'desktop' | 'unknown'
 

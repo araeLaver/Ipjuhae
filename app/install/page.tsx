@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { InstallGuide } from '@/components/install-guide'
-import { APP_STORE_URL, isAppStoreLive, PLAY_STORE_URL } from '@/components/tester-banner'
+import { APP_STORE_URL, isAppStoreLive, PLAY_STORE_URL } from '@/lib/store-links'
 
 /**
  * 앱 설치 안내.
