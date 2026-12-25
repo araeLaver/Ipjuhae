@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { InstallGuide } from '@/components/install-guide'
-import { PLAY_STORE_URL } from '@/components/tester-banner'
+import { APP_STORE_URL, isAppStoreLive, PLAY_STORE_URL } from '@/lib/store-links'
 
 /**
  * 앱 설치 안내.
@@ -25,6 +25,7 @@ export const metadata: Metadata = {
 }
 
 export default function AppPage() {
+  const appStoreLive = isAppStoreLive()
   return (
     <main className="min-h-screen bg-background px-4 py-10 sm:py-14">
       <div className="mx-auto w-full max-w-xl space-y-8">
@@ -55,8 +56,23 @@ export default function AppPage() {
             >
               Google Play 스토어
             </a>
-            에 정식 출시되었습니다. 아이폰(iOS) 앱은 현재 Apple App Store 심사가 진행 중이며,
-            승인 즉시 이 페이지와 홈 화면에 App Store 다운로드 링크를 연결해 드립니다.
+            에 정식 출시되었습니다.{' '}
+            {appStoreLive ? (
+              <>
+                아이폰(iOS) 공식 앱도{' '}
+                <a
+                  href={APP_STORE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-primary underline underline-offset-4"
+                >
+                  Apple App Store
+                </a>
+                에서 바로 무료로 내려받으실 수 있습니다.
+              </>
+            ) : (
+              '아이폰(iOS) 앱은 현재 Apple App Store 심사가 진행 중이며, 승인 즉시 이 페이지와 홈 화면에 App Store 다운로드 링크를 연결해 드립니다.'
+            )}
           </p>
         </section>
       </div>

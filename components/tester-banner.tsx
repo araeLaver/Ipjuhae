@@ -15,21 +15,22 @@ import { useEffect } from 'react'
 import Link from 'next/link'
 import { track } from '@/lib/analytics-client'
 import { getAttribution } from '@/lib/attribution'
+import {
+  APP_STORE_URL,
+  PLAY_STORE_URL,
+  isAppStoreLive,
+  isPlayStoreLive,
+} from '@/lib/store-links'
 
-export const PLAY_STORE_URL =
-  'https://play.google.com/store/apps/details?id=com.ipjuhae.app'
-
-export function isPlayStoreLive(
-  envValue: string | undefined = process.env.NEXT_PUBLIC_PLAY_STORE_LIVE,
-): boolean {
-  return envValue !== 'false'
-}
+export { APP_STORE_URL, PLAY_STORE_URL, isAppStoreLive, isPlayStoreLive }
 
 export function TesterBanner({
   playStoreLive = isPlayStoreLive(),
+  appStoreLive = isAppStoreLive(),
   variant = 'full',
 }: {
   playStoreLive?: boolean
+  appStoreLive?: boolean
   /** compact: 홈 맨 위 한 줄 띠. 큰 박스가 첫 화면을 차지하지 않게 한다. */
   variant?: 'full' | 'compact'
 } = {}) {
@@ -48,7 +49,7 @@ export function TesterBanner({
         <p className="mx-auto max-w-xl px-5 py-2.5 text-sm text-muted-foreground">
           {playStoreLive ? (
             <>
-              Android 앱 출시.{' '}
+              {appStoreLive ? 'Android · iOS 앱 출시.' : 'Android 앱 출시.'}{' '}
               <a
                 href={PLAY_STORE_URL}
                 target="_blank"
@@ -63,17 +64,33 @@ export function TesterBanner({
                 Google Play 설치
               </a>
               <span aria-hidden="true"> · </span>
-              <Link
-                href="/install?from=home_banner"
-                onClick={() =>
-                  track('install_guide_clicked', {
-                    properties: { surface: 'home', ...getAttribution() },
-                  })
-                }
-                className="underline underline-offset-4"
-              >
-                아이폰 안내
-              </Link>
+              {appStoreLive ? (
+                <a
+                  href={APP_STORE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    track('install_guide_clicked', {
+                      properties: { surface: 'home', ...getAttribution() },
+                    })
+                  }
+                  className="font-semibold text-foreground underline underline-offset-4"
+                >
+                  App Store 설치
+                </a>
+              ) : (
+                <Link
+                  href="/install?from=home_banner"
+                  onClick={() =>
+                    track('install_guide_clicked', {
+                      properties: { surface: 'home', ...getAttribution() },
+                    })
+                  }
+                  className="underline underline-offset-4"
+                >
+                  아이폰 안내
+                </Link>
+              )}
             </>
           ) : (
             <>
@@ -100,12 +117,15 @@ export function TesterBanner({
     return (
       <aside className="rounded-2xl border border-primary/25 bg-primary/5 p-6 sm:p-8">
         <h2 className="text-balance text-xl font-bold leading-snug">
-          입주해 Android 앱이 정식 출시되었습니다
+          {appStoreLive
+            ? '입주해 Android · iOS 앱이 정식 출시되었습니다'
+            : '입주해 Android 앱이 정식 출시되었습니다'}
         </h2>
 
         <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
-          보증금 점검, 퇴실 원상복구 판정, 재계약 5% 상한 계산, 내 전월세 만기일 D-Day
-          알림까지 Google Play에서 무료로 설치해 바로 쓰실 수 있습니다.
+          {appStoreLive
+            ? '보증금 점검, 퇴실 원상복구 판정, 재계약 5% 상한 계산, 내 전월세 만기일 D-Day 알림까지 Google Play와 App Store에서 무료로 설치해 바로 쓰실 수 있습니다.'
+            : '보증금 점검, 퇴실 원상복구 판정, 재계약 5% 상한 계산, 내 전월세 만기일 D-Day 알림까지 Google Play에서 무료로 설치해 바로 쓰실 수 있습니다.'}
         </p>
 
         <div className="mt-5 flex flex-col gap-3 sm:flex-row">
@@ -122,17 +142,33 @@ export function TesterBanner({
           >
             Google Play에서 무료 다운로드
           </a>
-          <Link
-            href="/install?from=home_banner"
-            onClick={() =>
-              track('install_guide_clicked', {
-                properties: { surface: 'home', ...getAttribution() },
-              })
-            }
-            className="inline-flex items-center justify-center rounded-lg border bg-background px-5 py-3 text-sm font-semibold transition-colors hover:bg-muted/50"
-          >
-            아이폰 홈 화면 추가 안내
-          </Link>
+          {appStoreLive ? (
+            <a
+              href={APP_STORE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() =>
+                track('install_guide_clicked', {
+                  properties: { surface: 'home', ...getAttribution() },
+                })
+              }
+              className="inline-flex items-center justify-center rounded-lg border bg-background px-5 py-3 text-sm font-bold text-foreground transition-colors hover:bg-muted/50"
+            >
+              App Store에서 무료 다운로드
+            </a>
+          ) : (
+            <Link
+              href="/install?from=home_banner"
+              onClick={() =>
+                track('install_guide_clicked', {
+                  properties: { surface: 'home', ...getAttribution() },
+                })
+              }
+              className="inline-flex items-center justify-center rounded-lg border bg-background px-5 py-3 text-sm font-semibold transition-colors hover:bg-muted/50"
+            >
+              아이폰 홈 화면 추가 안내
+            </Link>
+          )}
         </div>
 
         <div className="mt-6 border-t border-primary/15 pt-5">
