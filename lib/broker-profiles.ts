@@ -73,16 +73,25 @@ export interface PublicBrokerProfile {
  * - 임대인·임차인이 둘 다 있고, 둘 다 중개사 본인이 아니며 서로 다름
  * - 결과를 기록한 사람이 임대인이나 임차인(중개사 본인 기록은 세지 않음)
  * t 는 trust_transaction_contexts, o 는 trust_contract_outcomes 별칭.
+ *
+ * realtor 는 중개사 자리에 들어갈 SQL 식, outcomes 는 결과 목록 식이다. 특정 중개사를 보지 않고
+ * 모든 확인된 거래를 훑을 때는 realtor 에 't.realtor_id' 를 넣는다(중개사 없는 거래는 빠진다).
+ * 값은 넣지 말고 자리표시자·열 이름만 넣는다.
  */
-export const CONFIRMED_TRANSACTION_WHERE = `
-         t.realtor_id = $1
-     AND o.outcome = ANY($2::text[])
+export function confirmedTransactionWhere(realtor: string, outcomes: string): string {
+  return `
+         t.realtor_id = ${realtor}
+     AND o.outcome = ANY(${outcomes})
      AND t.landlord_id IS NOT NULL
      AND t.tenant_id IS NOT NULL
      AND t.landlord_id <> t.tenant_id
-     AND t.landlord_id <> $1
-     AND t.tenant_id <> $1
+     AND t.landlord_id <> ${realtor}
+     AND t.tenant_id <> ${realtor}
      AND o.recorded_by IN (t.landlord_id, t.tenant_id)`
+}
+
+/** 특정 중개사($1)의 확인된 거래. $2 는 CONFIRMED_OUTCOMES. */
+export const CONFIRMED_TRANSACTION_WHERE = confirmedTransactionWhere('$1', '$2::text[]')
 
 /** 확인된 거래 수. 조건은 CONFIRMED_TRANSACTION_WHERE. */
 export const CONFIRMED_TRANSACTIONS_SQL = `
