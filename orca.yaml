@@ -3,3 +3,20 @@ scripts:
   setup: |
     npm ci --prefer-offline --no-audit --no-fund
 setupAgentStartupPolicy: wait-for-setup
+
+# 워크스페이스별 환경: 이 Mac의 Docker(colima) 컨테이너에 SSH로 접속한다. 클라우드 비용 없음.
+# 처음 한 번: docker-base-image.sh → docker-base-auth.sh start → (직접 로그인) → commit
+# 자세한 절차: scripts/orca-vm/README.md
+environmentRecipes:
+  - id: docker-ssh
+    name: Local Docker (SSH)
+    create: ./scripts/orca-vm/docker-create.sh
+    suspend: ./scripts/orca-vm/docker-suspend.sh
+    resume: ./scripts/orca-vm/docker-resume.sh
+    destroy: ./scripts/orca-vm/docker-destroy.sh
+    timeoutSeconds:
+      create: 900
+      suspend: 120
+      resume: 180
+      destroy: 120
+    passEnv: [GH_TOKEN, GITHUB_TOKEN, 'DOCKER_*', 'ORCA_DOCKER_*', CLAUDE_CODE_VERSION]
