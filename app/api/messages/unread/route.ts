@@ -1,7 +1,6 @@
 import { logger } from '@/lib/logger'
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { verifyTokenAllowed } from '@/lib/auth'
+import { getRequestToken, verifyTokenAllowed } from '@/lib/auth'
 import { query } from '@/lib/db'
 
 interface CountRow {
@@ -9,10 +8,9 @@ interface CountRow {
 }
 
 // GET /api/messages/unread - 안읽은 메시지 수 조회
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const cookieStore = await cookies()
-    const token = cookieStore.get('auth_token')?.value
+    const token = await getRequestToken(request)
 
     if (!token) {
       return NextResponse.json({ error: '로그인이 필요합니다' }, { status: 401 })

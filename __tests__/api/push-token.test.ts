@@ -4,9 +4,13 @@ vi.mock('next/headers', () => ({
   cookies: vi.fn(),
 }))
 
-vi.mock('@/lib/auth', () => ({
-  verifyTokenAllowed: vi.fn(),
-}))
+vi.mock('@/lib/auth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/auth')>()
+  return {
+    ...actual,
+    verifyTokenAllowed: vi.fn(),
+  }
+})
 
 vi.mock('@/lib/db', () => ({
   query: vi.fn(),

@@ -1,11 +1,9 @@
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { verifyTokenAllowed } from '@/lib/auth'
+import { getRequestToken, verifyTokenAllowed } from '@/lib/auth'
 import { query } from '@/lib/db'
 
-async function authenticatedUserId(): Promise<string | null> {
-  const cookieStore = await cookies()
-  const token = cookieStore.get('auth_token')?.value
+async function authenticatedUserId(request: Request): Promise<string | null> {
+  const token = await getRequestToken(request)
   if (!token) return null
   const payload = await verifyTokenAllowed(token)
   return payload?.userId ?? null
@@ -13,7 +11,7 @@ async function authenticatedUserId(): Promise<string | null> {
 
 /** PUT /api/notifications/push-token — 현재 사용자의 Expo push token 등록/갱신 */
 export async function PUT(request: Request) {
-  const userId = await authenticatedUserId()
+  const userId = await authenticatedUserId(request)
   if (!userId) return NextResponse.json({ error: '로그인이 필요합니다' }, { status: 401 })
 
   const body = await request.json().catch(() => null)
@@ -38,7 +36,7 @@ export async function PUT(request: Request) {
 
 /** DELETE /api/notifications/push-token — 로그아웃/비활성화 시 현재 사용자 token 해제 */
 export async function DELETE(request: Request) {
-  const userId = await authenticatedUserId()
+  const userId = await authenticatedUserId(request)
   if (!userId) return NextResponse.json({ error: '로그인이 필요합니다' }, { status: 401 })
   const token = new URL(request.url).searchParams.get('token')
   if (!token) return NextResponse.json({ error: 'token이 필요합니다' }, { status: 400 })

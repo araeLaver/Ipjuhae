@@ -122,13 +122,31 @@ export async function getCurrentUser(): Promise<User | null> {
   return user
 }
 
-export async function getRequestToken(): Promise<string | null> {
+function extractBearerToken(headerValue: string | null | undefined): string | null {
+  if (!headerValue) return null
+  const match = headerValue.match(/^Bearer\s+(.+)$/i)
+  const token = match?.[1]?.trim()
+  return token || null
+}
+
+export async function getRequestToken(request?: Request): Promise<string | null> {
+  const requestBearer = extractBearerToken(request?.headers.get('authorization'))
+  if (requestBearer) return requestBearer
+
+  try {
+    const nextHeaders = await import('next/headers')
+    if (typeof nextHeaders.headers === 'function') {
+      const reqHeaders = await nextHeaders.headers()
+      const headerBearer = extractBearerToken(reqHeaders?.get('authorization'))
+      if (headerBearer) return headerBearer
+    }
+  } catch {
+    // Fall back to cookie store when next/headers().headers is unavailable (e.g. unit tests)
+  }
+
   const cookieStore = await cookies()
-  const cookieToken = cookieStore.get('auth_token')?.value
-  const reqHeaders = await import('next/headers').then((h) => h.headers())
-  const authHeader = (await reqHeaders).get('authorization')
-  const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null
-  return bearerToken || cookieToken || null
+  const cookieToken = cookieStore?.get('auth_token')?.value
+  return cookieToken || null
 }
 
 export async function setAuthCookie(token: string) {

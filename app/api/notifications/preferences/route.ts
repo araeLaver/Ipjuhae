@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { verifyTokenAllowed } from '@/lib/auth'
+import { getRequestToken, verifyTokenAllowed } from '@/lib/auth'
 import { query } from '@/lib/db'
 import { NotificationType } from '@/lib/notifications'
 
@@ -21,9 +20,8 @@ const CONFIGURABLE_TYPES: NotificationType[] = [
  * GET /api/notifications/preferences
  * 알림 이메일 수신 설정 조회
  */
-export async function GET() {
-  const cookieStore = await cookies()
-  const token = cookieStore.get('auth_token')?.value
+export async function GET(request: Request) {
+  const token = await getRequestToken(request)
   if (!token) {
     return NextResponse.json({ error: '로그인이 필요합니다' }, { status: 401 })
   }
@@ -54,8 +52,7 @@ export async function GET() {
  * Body: { preferences: { new_message: true, reference_request: false, ... } }
  */
 export async function PUT(request: Request) {
-  const cookieStore = await cookies()
-  const token = cookieStore.get('auth_token')?.value
+  const token = await getRequestToken(request)
   if (!token) {
     return NextResponse.json({ error: '로그인이 필요합니다' }, { status: 401 })
   }

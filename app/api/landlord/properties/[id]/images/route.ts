@@ -1,7 +1,6 @@
 import { logger } from '@/lib/logger'
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { verifyTokenAllowed } from '@/lib/auth'
+import { getRequestToken, verifyTokenAllowed } from '@/lib/auth'
 import { query } from '@/lib/db'
 import { uploadFile } from '@/lib/storage'
 import { optimizeProfileImage, createThumbnail } from '@/lib/image'
@@ -37,8 +36,7 @@ export async function POST(
 ) {
   try {
     const { id: propertyId } = await params
-    const cookieStore = await cookies()
-    const token = cookieStore.get('auth_token')?.value
+    const token = await getRequestToken(request)
 
     if (!token) {
       return NextResponse.json({ error: '로그인이 필요합니다' }, { status: 401 })
@@ -173,8 +171,7 @@ export async function DELETE(
 ) {
   try {
     const { id: propertyId } = await params
-    const cookieStore = await cookies()
-    const token = cookieStore.get('auth_token')?.value
+    const token = await getRequestToken(request)
 
     if (!token) {
       return NextResponse.json({ error: '로그인이 필요합니다' }, { status: 401 })
@@ -247,8 +244,7 @@ export async function PUT(
 ) {
   try {
     const { id: propertyId } = await params
-    const cookieStore = await cookies()
-    const token = cookieStore.get('auth_token')?.value
+    const token = await getRequestToken(request)
 
     if (!token) {
       return NextResponse.json({ error: '로그인이 필요합니다' }, { status: 401 })

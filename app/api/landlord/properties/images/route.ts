@@ -1,7 +1,6 @@
 import { logger } from '@/lib/logger'
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { verifyTokenAllowed } from '@/lib/auth'
+import { getRequestToken, verifyTokenAllowed } from '@/lib/auth'
 import { query } from '@/lib/db'
 import { uploadFile } from '@/lib/storage'
 import { validateImage } from '@/lib/image'
@@ -32,8 +31,7 @@ interface ImageRow {
 // propertyId가 없으면 임시 업로드 (URL만 반환)
 export async function POST(request: Request) {
   try {
-    const cookieStore = await cookies()
-    const token = cookieStore.get('auth_token')?.value
+    const token = await getRequestToken(request)
 
     if (!token) {
       return NextResponse.json({ error: '로그인이 필요합니다' }, { status: 401 })
@@ -156,8 +154,7 @@ export async function POST(request: Request) {
 // DELETE /api/landlord/properties/images?imageId=xxx
 export async function DELETE(request: Request) {
   try {
-    const cookieStore = await cookies()
-    const token = cookieStore.get('auth_token')?.value
+    const token = await getRequestToken(request)
 
     if (!token) {
       return NextResponse.json({ error: '로그인이 필요합니다' }, { status: 401 })
