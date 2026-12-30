@@ -1,5 +1,4 @@
-import { cookies } from 'next/headers'
-import { verifyTokenAllowed } from '@/lib/auth'
+import { getRequestToken, verifyTokenAllowed } from '@/lib/auth'
 import { query } from '@/lib/db'
 
 interface MessageRow {
@@ -26,8 +25,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id: conversationId } = await params
-  const cookieStore = await cookies()
-  const token = cookieStore.get('auth_token')?.value
+  const token = await getRequestToken(request)
 
   if (!token) {
     return new Response('Unauthorized', { status: 401 })

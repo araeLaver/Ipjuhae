@@ -1,7 +1,6 @@
 import { logger } from '@/lib/logger'
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-import { verifyTokenAllowed } from '@/lib/auth'
+import { getRequestToken, verifyTokenAllowed } from '@/lib/auth'
 import { query } from '@/lib/db'
 import { z } from 'zod'
 import { sanitizeUserInput } from '@/lib/sanitize'
@@ -64,8 +63,7 @@ interface UserRow {
 // GET /api/landlord/properties - 내 매물 목록 조회
 export async function GET(request: Request) {
   try {
-    const cookieStore = await cookies()
-    const token = cookieStore.get('auth_token')?.value
+    const token = await getRequestToken(request)
 
     if (!token) {
       return NextResponse.json({ error: '로그인이 필요합니다' }, { status: 401 })
@@ -147,8 +145,7 @@ export async function GET(request: Request) {
 // POST /api/landlord/properties - 매물 등록
 export async function POST(request: Request) {
   try {
-    const cookieStore = await cookies()
-    const token = cookieStore.get('auth_token')?.value
+    const token = await getRequestToken(request)
 
     if (!token) {
       return NextResponse.json({ error: '로그인이 필요합니다' }, { status: 401 })

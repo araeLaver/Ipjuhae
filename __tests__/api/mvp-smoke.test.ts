@@ -10,11 +10,15 @@ vi.mock('@/lib/db', () => ({
   default: { connect: vi.fn() },
 }))
 
-vi.mock('@/lib/auth', () => ({
-  getCurrentUser: vi.fn(),
-  verifyToken: vi.fn(),
-  verifyTokenAllowed: vi.fn(),
-}))
+vi.mock('@/lib/auth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/auth')>()
+  return {
+    ...actual,
+    getCurrentUser: vi.fn(),
+    verifyToken: vi.fn(),
+    verifyTokenAllowed: vi.fn(),
+  }
+})
 
 vi.mock('@/lib/analytics', () => ({
   trackServer: vi.fn(),

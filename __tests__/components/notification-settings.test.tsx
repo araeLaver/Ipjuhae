@@ -4,7 +4,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 
 vi.mock('@/components/layout/header', () => ({ Header: () => null }))
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'token' }) }) }))
-vi.mock('@/lib/auth', () => ({ verifyTokenAllowed: async () => ({ userId: 'u1' }) }))
+vi.mock('@/lib/auth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/auth')>()
+  return { ...actual, verifyTokenAllowed: async () => ({ userId: 'u1' }) }
+})
 vi.mock('@/lib/db', () => ({ query: vi.fn(async () => []), queryOne: vi.fn() }))
 
 import { GET } from '@/app/api/notifications/preferences/route'
@@ -43,7 +46,7 @@ describe('알림 설정 화면', () => {
   })
 
   it('실제 설정 API가 돌려주는 종류와 같은 수의 항목을 보여준다', async () => {
-    const response = await GET()
+    const response = await GET(new Request('http://localhost:3000/api/notifications/preferences'))
     const { preferences } = await response.clone().json()
     vi.stubGlobal('fetch', vi.fn(async () => response))
     render(<NotificationSettingsPage />)
