@@ -19,6 +19,7 @@ import { CompositeNavigationProp, useFocusEffect } from '@react-navigation/nativ
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { RootStackParamList, MainTabParamList } from '../navigation/AppNavigator';
 import { useAuth } from '../contexts/AuthContext';
+import Constants from 'expo-constants';
 import * as api from '../services/api';
 import { TenantProfile, VerificationStatus } from '../types';
 import { ROLE_LABELS } from '../lib/roles';
@@ -190,7 +191,7 @@ const ProfileScreen: React.FC<Props> = ({ navigation }) => {
         <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
           <Text style={styles.logoutText}>로그아웃</Text>
         </TouchableOpacity>
-        <Text style={styles.versionText}>입주해 v1.1.0</Text>
+        <Text style={styles.versionText}>입주해 v{Constants.expoConfig?.version || '1.2.0'}</Text>
       </View>
 
       <View style={styles.bottomPadding} />

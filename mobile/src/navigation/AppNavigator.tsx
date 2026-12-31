@@ -15,6 +15,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../contexts/AuthContext';
 import SessionExpiredBanner from '../components/SessionExpiredBanner';
+import { AppGlyph, GlyphName } from '../components/AppIcons';
 
 // Screens
 import ContractTalkScreen from '../screens/ContractTalkScreen';
@@ -77,8 +78,8 @@ const GuestTab = createBottomTabNavigator<{
   Auth: undefined;
 }>();
 
-const TabIndicator = ({ focused }: { focused: boolean }) => (
-  <View style={[styles.tabDot, focused && styles.tabDotActive]} />
+const TabIcon = ({ name, focused }: { name: GlyphName; focused: boolean }) => (
+  <AppGlyph name={name} color={focused ? '#F0663F' : '#8B95A1'} size={20} />
 );
 
 /**
@@ -138,19 +139,51 @@ const MainTabNavigator = () => {
         tabBarStyle: {
           paddingBottom: bottomPad,
           paddingTop: 8,
-          height: 54 + bottomPad,
+          height: 58 + bottomPad,
           backgroundColor: '#FFFFFF',
           borderTopWidth: 1,
-          borderTopColor: '#EAECEF',
+          borderTopColor: '#EEF0F3',
+          shadowColor: '#191F28',
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: 0.04,
+          shadowRadius: 8,
+          elevation: 6,
         },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600', marginTop: 2 },
-        tabBarIcon: ({ focused }) => <TabIndicator focused={focused} />,
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600', marginTop: 3 },
       }}
     >
-      <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarLabel: '홈' }} />
-      <Tab.Screen name="DepositCheck" component={DepositCheckScreen} options={{ tabBarLabel: '안전점검' }} />
-      <Tab.Screen name="Community" component={CommunityScreen} options={{ tabBarLabel: '커뮤니티' }} />
-      <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarLabel: '내 정보' }} />
+      <Tab.Screen
+        name="Home"
+        component={HomeScreen}
+        options={{
+          tabBarLabel: '홈',
+          tabBarIcon: ({ focused }) => <TabIcon name="home" focused={focused} />,
+        }}
+      />
+      <Tab.Screen
+        name="DepositCheck"
+        component={DepositCheckScreen}
+        options={{
+          tabBarLabel: '안전점검',
+          tabBarIcon: ({ focused }) => <TabIcon name="shield" focused={focused} />,
+        }}
+      />
+      <Tab.Screen
+        name="Community"
+        component={CommunityScreen}
+        options={{
+          tabBarLabel: '커뮤니티',
+          tabBarIcon: ({ focused }) => <TabIcon name="chat" focused={focused} />,
+        }}
+      />
+      <Tab.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{
+          tabBarLabel: '내 정보',
+          tabBarIcon: ({ focused }) => <TabIcon name="user" focused={focused} />,
+        }}
+      />
     </Tab.Navigator>
   );
 };
@@ -171,22 +204,43 @@ const GuestNavigator = () => {
         tabBarStyle: {
           paddingBottom: bottomPad,
           paddingTop: 8,
-          height: 54 + bottomPad,
+          height: 58 + bottomPad,
           backgroundColor: '#FFFFFF',
           borderTopWidth: 1,
-          borderTopColor: '#EAECEF',
+          borderTopColor: '#EEF0F3',
+          shadowColor: '#191F28',
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: 0.04,
+          shadowRadius: 8,
+          elevation: 6,
         },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600', marginTop: 2 },
-        tabBarIcon: ({ focused }) => <TabIndicator focused={focused} />,
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600', marginTop: 3 },
       }}
     >
       <GuestTab.Screen
         name="DepositCheck"
         component={DepositCheckScreen}
-        options={{ tabBarLabel: '안전점검' }}
+        options={{
+          tabBarLabel: '안전점검',
+          tabBarIcon: ({ focused }) => <TabIcon name="shield" focused={focused} />,
+        }}
       />
-      <GuestTab.Screen name="Community" component={CommunityScreen} options={{ tabBarLabel: '커뮤니티' }} />
-      <GuestTab.Screen name="Auth" component={AuthNavigator} options={{ tabBarLabel: '로그인' }} />
+      <GuestTab.Screen
+        name="Community"
+        component={CommunityScreen}
+        options={{
+          tabBarLabel: '커뮤니티',
+          tabBarIcon: ({ focused }) => <TabIcon name="chat" focused={focused} />,
+        }}
+      />
+      <GuestTab.Screen
+        name="Auth"
+        component={AuthNavigator}
+        options={{
+          tabBarLabel: '로그인',
+          tabBarIcon: ({ focused }) => <TabIcon name="key" focused={focused} />,
+        }}
+      />
     </GuestTab.Navigator>
   );
 };
