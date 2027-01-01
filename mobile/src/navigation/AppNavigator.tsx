@@ -73,6 +73,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
 const GuestTab = createBottomTabNavigator<{
+  Home: undefined;
   DepositCheck: undefined;
   Community: undefined;
   Auth: undefined;
@@ -189,14 +190,14 @@ const MainTabNavigator = () => {
 };
 
 /**
- * 로그인 전 화면 (3탭): 가입 없이 안전점검·커뮤니티를 바로 이용한다.
+ * 로그인 전 화면 (4탭): 비로그인도 홈(메인)에서 바로 4-in-1 계산기·Trust Card 체험·실전 시트를 이용한다.
  */
 const GuestNavigator = () => {
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(10, insets.bottom);
   return (
     <GuestTab.Navigator
-      initialRouteName="DepositCheck"
+      initialRouteName="Home"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: '#191F28',
@@ -217,6 +218,14 @@ const GuestNavigator = () => {
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600', marginTop: 3 },
       }}
     >
+      <GuestTab.Screen
+        name="Home"
+        component={HomeScreen}
+        options={{
+          tabBarLabel: '홈',
+          tabBarIcon: ({ focused }) => <TabIcon name="home" focused={focused} />,
+        }}
+      />
       <GuestTab.Screen
         name="DepositCheck"
         component={DepositCheckScreen}
