@@ -9,24 +9,25 @@ import { TextEncoder } from 'node:util'
 
 let dir: string
 let HomeScreen: React.ComponentType<{ navigation: { navigate: (...args: unknown[]) => void } }>
+let calculateBrokerFee: (d: number, r: number) => { maxFeeManwon: number; appliedRuleLabel: string }
+let calculateRenewal5Pct: (d: number, r: number) => { maxDepositManwon: number; maxRentManwon: number }
 
 const api = {
   fetchTenantProfile: vi.fn(),
   fetchLandlordStats: vi.fn(),
-  fetchCommunityPosts: vi.fn(),
 }
-const authUser: { current: { userType: string; name?: string } } = {
+const authUser: { current: { userType: string; name?: string } | null } = {
   current: { userType: 'tenant', name: '김다운' },
 }
 const storage = new Map<string, string>()
-const openedUrls: string[] = []
+const sharedMessages: string[] = []
 
 const harness = globalThis as typeof globalThis & {
-  __homeRedesignQA?: {
+  __homeV2QA?: {
     api: typeof api
     authUser: typeof authUser
     storage: Map<string, string>
-    openedUrls: string[]
+    sharedMessages: string[]
   }
 }
 
@@ -39,7 +40,7 @@ beforeAll(async () => {
   globalThis.TextEncoder = Encoder as typeof globalThis.TextEncoder
 
   const { build } = await import('esbuild')
-  dir = mkdtempSync(join(process.cwd(), 'node_modules/.qa-home-redesign-'))
+  dir = mkdtempSync(join(process.cwd(), 'node_modules/.qa-home-v2-'))
 
   const native = join(dir, 'native.js')
   writeFileSync(
@@ -57,13 +58,14 @@ export const RefreshControl = () => null;
 export const TextInput = ({ value, onChangeText, placeholder }) =>
   React.createElement('input', { value: value || '', placeholder, onChange: e => onChangeText && onChangeText(e.target.value) });
 export const StyleSheet = { create: s => s };
-export const Linking = { openURL: async url => { globalThis.__homeRedesignQA.openedUrls.push(url); } };
+export const Linking = { openURL: async () => {} };
+export const Share = { share: async ({ message }) => { globalThis.__homeV2QA.sharedMessages.push(message); } };
 `
   )
   const asyncStorage = join(dir, 'async-storage.js')
   writeFileSync(
     asyncStorage,
-    `const store = () => globalThis.__homeRedesignQA.storage;
+    `const store = () => globalThis.__homeV2QA.storage;
 export default {
   getItem: async k => (store().has(k) ? store().get(k) : null),
   setItem: async (k, v) => { store().set(k, v); },
@@ -74,13 +76,12 @@ export default {
   const nav = join(dir, 'nav.js')
   writeFileSync(nav, `import { useEffect } from 'react'; export const useFocusEffect = fn => useEffect(() => fn(), [fn]);`)
   const auth = join(dir, 'auth.js')
-  writeFileSync(auth, `export const useAuth = () => ({ user: globalThis.__homeRedesignQA.authUser.current });`)
+  writeFileSync(auth, `export const useAuth = () => ({ user: globalThis.__homeV2QA.authUser.current });`)
   const apiShim = join(dir, 'api.js')
   writeFileSync(
     apiShim,
-    `export const fetchTenantProfile = (...a) => globalThis.__homeRedesignQA.api.fetchTenantProfile(...a);
-export const fetchLandlordStats = (...a) => globalThis.__homeRedesignQA.api.fetchLandlordStats(...a);
-export const fetchCommunityPosts = (...a) => globalThis.__homeRedesignQA.api.fetchCommunityPosts(...a);
+    `export const fetchTenantProfile = (...a) => globalThis.__homeV2QA.api.fetchTenantProfile(...a);
+export const fetchLandlordStats = (...a) => globalThis.__homeV2QA.api.fetchLandlordStats(...a);
 `
   )
   const notif = join(dir, 'notif.js')
@@ -88,9 +89,17 @@ export const fetchCommunityPosts = (...a) => globalThis.__homeRedesignQA.api.fet
   const toggle = join(dir, 'toggle.js')
   writeFileSync(toggle, `export default function LeaseReminderToggle() { return null; }`)
 
-  const outfile = join(dir, 'HomeScreen.mjs')
+  const entry = join(dir, 'entry.ts')
+  writeFileSync(
+    entry,
+    `export { default as HomeScreen } from '${join(process.cwd(), 'mobile/src/screens/HomeScreen.tsx')}';
+export { calculateBrokerFee, calculateRenewal5Pct } from '${join(process.cwd(), 'mobile/src/lib/quickCalculators.ts')}';
+`
+  )
+
+  const outfile = join(dir, 'HomeV2.mjs')
   await build({
-    entryPoints: [join(process.cwd(), 'mobile/src/screens/HomeScreen.tsx')],
+    entryPoints: [entry],
     bundle: true,
     platform: 'node',
     format: 'esm',
@@ -98,7 +107,7 @@ export const fetchCommunityPosts = (...a) => globalThis.__homeRedesignQA.api.fet
     external: ['react'],
     plugins: [
       {
-        name: 'home-redesign-qa',
+        name: 'home-v2-qa',
         setup(b) {
           b.onResolve({ filter: /^react-native$/ }, () => ({ path: native }))
           b.onResolve({ filter: /async-storage$/ }, () => ({ path: asyncStorage }))
@@ -112,18 +121,21 @@ export const fetchCommunityPosts = (...a) => globalThis.__homeRedesignQA.api.fet
     ],
   })
 
-  HomeScreen = (await import(/* @vite-ignore */ pathToFileURL(outfile).href)).default
+  const mod = await import(/* @vite-ignore */ pathToFileURL(outfile).href)
+  HomeScreen = mod.HomeScreen
+  calculateBrokerFee = mod.calculateBrokerFee
+  calculateRenewal5Pct = mod.calculateRenewal5Pct
 })
 
 afterAll(() => {
   if (dir) rmSync(dir, { recursive: true, force: true })
-  delete harness.__homeRedesignQA
+  delete harness.__homeV2QA
 })
 
 beforeEach(() => {
   vi.clearAllMocks()
   storage.clear()
-  openedUrls.length = 0
+  sharedMessages.length = 0
   authUser.current = { userType: 'tenant', name: '김다운' }
   api.fetchTenantProfile.mockResolvedValue({ trustScore: 82, isComplete: true })
   api.fetchLandlordStats.mockResolvedValue({
@@ -132,65 +144,65 @@ beforeEach(() => {
     totalFavorites: 9,
     unreadMessages: 2,
   })
-  api.fetchCommunityPosts.mockResolvedValue([
-    { id: 'p1', audience: 'tenant', category: null, title: '전세 근저당 60% 계약해도 될까요?', viewCount: 41, commentCount: 4, createdAt: '2026-12-30T00:00:00Z', authorRole: 'tenant' },
-    { id: 'p2', audience: 'broker', category: null, title: '성남 오피스텔 특약 문구 공유', viewCount: 28, commentCount: 2, createdAt: '2026-12-30T00:00:00Z', authorRole: 'broker' },
-  ])
-  harness.__homeRedesignQA = { api, authUser, storage, openedUrls }
+  harness.__homeV2QA = { api, authUser, storage, sharedMessages }
 })
 
 afterEach(cleanup)
 
-describe('HomeScreen v1.3 리디자인', () => {
-  it('공인중개사 홈은 준비 중 경고 대신 상담 툴킷 히어로를 보여주고 핵심 화면으로 이동한다', async () => {
-    authUser.current = { userType: 'broker', name: '박소장' }
-    const navigate = vi.fn()
-    render(<HomeScreen navigation={{ navigate }} />)
+describe('HomeScreen v2.0 인터랙티브 메인 개편', () => {
+  it('법정 복비 5천만 원 미만 ×70 경감 및 재계약 5% 상한을 정확히 계산한다', () => {
+    const fee = calculateBrokerFee(1000, 30) // 1000 + 3000 = 4000 < 5000 -> 1000 + 2100 = 3100 * 0.5% = 15.5
+    expect(fee.appliedRuleLabel).toContain('×70')
+    expect(fee.maxFeeManwon).toBe(15.5)
 
-    await screen.findByText('공인중개사 상담 툴킷')
-    expect(screen.getByText('손님 상담, 10초 만에 안심 검증')).toBeVisible()
-    expect(screen.queryByText(/아직 준비 중입니다/)).toBeNull()
-
-    fireEvent.click(screen.getByText('보증금 10초 점검'))
-    expect(navigate).toHaveBeenCalledWith('DepositCheck')
-
-    fireEvent.click(screen.getByText('신뢰센터'))
-    expect(navigate).toHaveBeenCalledWith('TrustCenter')
+    const renewal = calculateRenewal5Pct(20000, 60)
+    expect(renewal.maxDepositManwon).toBe(21000)
+    expect(renewal.maxRentManwon).toBe(63)
   })
 
-  it('임차인 홈에서 보증금·등기부 분석은 외부 브라우저 대신 네이티브 안전점검 탭으로 이동한다', async () => {
-    const navigate = vi.fn()
-    render(<HomeScreen navigation={{ navigate }} />)
-
-    await screen.findByText('계약할 집, 보증금 안전한가요?')
-
-    fireEvent.click(screen.getByText('보증금·등기부 분석'))
-    expect(navigate).toHaveBeenCalledWith('DepositCheck')
-    expect(openedUrls).toEqual([])
-
-    fireEvent.click(screen.getByText('원상복구·수리비 판정'))
-    expect(openedUrls[0]).toContain('https://www.ipjuhae.com/tools/move-out')
-  })
-
-  it('만기일 미등록 상태에서는 입력창 대신 슬림 배너를 보여주고 탭하면 입력창이 열린다', async () => {
+  it('비로그인 상태에서도 API 호출 없이 즉시 통합 메인과 4-in-1 계산기가 동작한다', async () => {
+    authUser.current = null
     render(<HomeScreen navigation={{ navigate: vi.fn() }} />)
 
-    await screen.findByText('내 전월세 만기일 등록')
-    expect(screen.queryByPlaceholderText(/YYYY-MM-DD/)).toBeNull()
+    await screen.findByText('계약 전 숫자 바로 확인하기')
+    expect(api.fetchTenantProfile).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByText('내 전월세 만기일 등록'))
-    expect(screen.getByPlaceholderText(/YYYY-MM-DD/)).toBeVisible()
+    // 4-in-1 탭 전환: 보증금 -> HUG 126% -> 재계약 5% -> 법정 복비
+    fireEvent.click(screen.getByText('HUG 126%'))
+    expect(screen.getByText('HUG 126% 가입 가능 한도')).toBeVisible()
+
+    fireEvent.click(screen.getByText('재계약 5%'))
+    expect(screen.getByText('계약갱신요구권 5% 법정 상한')).toBeVisible()
+
+    fireEvent.click(screen.getByText('법정 복비'))
+    expect(screen.getByText('법정 중개보수 상한 (VAT 별도)')).toBeVisible()
   })
 
-  it('최신 커뮤니티 질문 펄스를 표시하고 글 선택 시 상세 화면으로 이동한다', async () => {
-    const navigate = vi.fn()
-    render(<HomeScreen navigation={{ navigate }} />)
+  it('지금 계산 저장 시 후보 집 비교함에 저장되고 Trust Card 즉시 회수 체험이 토글된다', async () => {
+    render(<HomeScreen navigation={{ navigate: vi.fn() }} />)
+    await screen.findByText('비교 중인 후보 집')
 
-    const firstPost = await screen.findByText('전세 근저당 60% 계약해도 될까요?')
-    fireEvent.click(firstPost)
+    fireEvent.click(screen.getByText('+ 지금 계산 저장'))
+    await screen.findByText('점검한 집 #1')
+    expect(storage.has('deposit_check_candidates_v1')).toBe(true)
 
-    await waitFor(() => {
-      expect(navigate).toHaveBeenCalledWith('CommunityPost', { postId: 'p1' })
-    })
+    fireEvent.click(screen.getByText('즉시 회수 체험'))
+    expect(screen.getByText(/즉시 회수됨/)).toBeVisible()
+  })
+
+  it('공인중개사 모드는 상담 보드와 현장 바텀시트(필수 특약 3줄)를 앱 내부에서 바로 연다', async () => {
+    authUser.current = { userType: 'broker', name: '박소장' }
+    render(<HomeScreen navigation={{ navigate: vi.fn() }} />)
+
+    await screen.findByText('보증금 · HUG · 복비 바로 보여주기')
+    expect(screen.getByText('최근 손님 상담 비교함')).toBeVisible()
+    expect(screen.queryByText(/아직 준비 중입니다/)).toBeNull()
+
+    fireEvent.click(screen.getByText('필수 특약 3줄'))
+    expect(screen.getByText('전월세 필수 특약 3줄')).toBeVisible()
+
+    fireEvent.click(screen.getByText('전체 특약 한 번에 공유'))
+    await waitFor(() => expect(sharedMessages.length).toBe(1))
+    expect(sharedMessages[0]).toContain('근저당권')
   })
 })
