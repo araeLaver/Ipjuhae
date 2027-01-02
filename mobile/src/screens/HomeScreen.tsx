@@ -49,7 +49,7 @@ import LeaseReminderToggle from '../components/LeaseReminderToggle';
 import { AppGlyph, GlyphName, IconBadge } from '../components/AppIcons';
 import * as api from '../services/api';
 import { disableLeaseReminders } from '../services/notificationService';
-import { DashboardStats } from '../types';
+import { DashboardStats, DataScore } from '../types';
 
 type HomeScreenNavigationProp = CompositeNavigationProp<
   BottomTabNavigationProp<MainTabParamList, 'Home'>,
@@ -102,9 +102,9 @@ const CORE_REASONS: readonly {
     icon: 'card',
     color: '#F0663F',
     tint: '#FFF0EA',
-    title: '최소공개 신뢰카드',
+    title: '양방향 신뢰 점수 · 신뢰카드',
     badge: '특허 출원 중',
-    desc: '민감 서류 없이 내 신뢰도만 공유하고 언제든 회수해요.',
+    desc: '임차인·임대인 모두 신뢰 점수를 산정하고 민감 서류 없이 공유해요.',
     action: 'register',
   },
   {
@@ -138,6 +138,7 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const [trustScore, setTrustScore] = useState(0);
   const [profileComplete, setProfileComplete] = useState(false);
   const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [landlordDataScore, setLandlordDataScore] = useState<DataScore | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(variant === 'tenant' || variant === 'landlord');
   const hasLoadedRef = useRef(false);
@@ -224,8 +225,15 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
         setTrustScore(profile?.trustScore ?? 0);
         setProfileComplete(Boolean(profile?.isComplete));
       } else {
-        const data = await api.fetchLandlordStats();
+        const fetchScoreFn = (
+          api as unknown as Record<string, (() => Promise<DataScore>) | undefined>
+        )['fetchDataScore'];
+        const [data, scoreRes] = await Promise.all([
+          api.fetchLandlordStats(),
+          typeof fetchScoreFn === 'function' ? fetchScoreFn().catch(() => null) : Promise.resolve(null),
+        ]);
         setStats(data);
+        setLandlordDataScore(scoreRes);
       }
       setLoadError(null);
       hasLoadedRef.current = true;
@@ -487,7 +495,7 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
               </View>
               <Text style={styles.heroTitle}>계약 전 10초,{'\n'}내 보증금부터 지키세요</Text>
               <Text style={styles.heroDesc}>
-                근저당 위험도·HUG 보증 가능 여부·신뢰카드까지{'\n'}
+                임차인·임대인 양쪽 신뢰 점수와 보증금·HUG 위험도까지{'\n'}
                 한 번에 확인하고 안전하게 계약하는 앱입니다.
               </Text>
 
@@ -586,7 +594,14 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
                         <Text style={styles.cardEyebrow}>내 신뢰 현황</Text>
                         <Text style={styles.scoreLabel}>신뢰 점수</Text>
                       </View>
-                      <Text style={styles.scoreValue}>{trustScore}점</Text>
+                      <TouchableOpacity
+                        style={styles.scoreTapWrap}
+                        onPress={() => navigation.navigate('TrustCenter')}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={styles.scoreValue}>{trustScore}점</Text>
+                        <Text style={styles.trustLinkMini}>신뢰센터 ›</Text>
+                      </TouchableOpacity>
                     </View>
                     <Text style={styles.stepGuide}>
                       {profileComplete
@@ -631,7 +646,22 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
                   </View>
                 ) : (
                   <>
-                    <Text style={styles.cardEyebrow}>임대인 대시보드</Text>
+                    <View style={styles.rowBetween}>
+                      <View>
+                        <Text style={styles.cardEyebrow}>임대인 신뢰 현황</Text>
+                        <Text style={styles.scoreLabel}>임대인 신뢰 점수</Text>
+                      </View>
+                      <TouchableOpacity
+                        style={styles.scoreTapWrap}
+                        onPress={() => navigation.navigate('TrustCenter')}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={styles.scoreValue}>
+                          {landlordDataScore ? `${Math.round(landlordDataScore.score)}점` : '산정 준비'}
+                        </Text>
+                        <Text style={styles.trustLinkMini}>신뢰센터 ›</Text>
+                      </TouchableOpacity>
+                    </View>
                     <View style={styles.statRow}>
                       <View style={styles.statItem}>
                         <Text style={styles.statValue}>{stats?.propertyCount ?? 0}</Text>
@@ -1280,7 +1310,9 @@ const styles = StyleSheet.create({
   flex1: { flex: 1 },
 
   scoreLabel: { fontSize: 16, fontWeight: '800', color: '#191F28' },
-  scoreValue: { fontSize: 26, fontWeight: '800', color: '#F0663F' },
+  scoreTapWrap: { alignItems: 'flex-end' },
+  scoreValue: { fontSize: 24, fontWeight: '800', color: '#F0663F' },
+  trustLinkMini: { fontSize: 11, fontWeight: '700', color: '#6B7684', marginTop: 2 },
   stepGuide: { fontSize: 13, color: '#4E5968', lineHeight: 19, marginTop: 10, marginBottom: 14 },
 
   statRow: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: 12 },
