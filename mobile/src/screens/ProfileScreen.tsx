@@ -21,7 +21,7 @@ import { RootStackParamList, MainTabParamList } from '../navigation/AppNavigator
 import { useAuth } from '../contexts/AuthContext';
 import Constants from 'expo-constants';
 import * as api from '../services/api';
-import { TenantProfile, VerificationStatus } from '../types';
+import { DataScore, TenantProfile, VerificationStatus } from '../types';
 import { ROLE_LABELS } from '../lib/roles';
 
 type ProfileScreenNavigationProp = CompositeNavigationProp<
@@ -38,6 +38,7 @@ const ProfileScreen: React.FC<Props> = ({ navigation }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [profile, setProfile] = useState<TenantProfile | null>(null);
   const [verifications, setVerifications] = useState<VerificationStatus | null>(null);
+  const [landlordDataScore, setLandlordDataScore] = useState<DataScore | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const hasLoadedRef = useRef(false);
@@ -55,6 +56,13 @@ const ProfileScreen: React.FC<Props> = ({ navigation }) => {
         ]);
         setProfile(prof);
         setVerifications(verif);
+      } else if (user?.userType === 'landlord') {
+        const fetchScoreFn = (
+          api as unknown as Record<string, (() => Promise<DataScore>) | undefined>
+        )['fetchDataScore'];
+        const scoreRes =
+          typeof fetchScoreFn === 'function' ? await fetchScoreFn().catch(() => null) : null;
+        setLandlordDataScore(scoreRes);
       }
       hasLoadedRef.current = true;
       setLoadError(null);
@@ -154,6 +162,28 @@ const ProfileScreen: React.FC<Props> = ({ navigation }) => {
             <View style={[styles.trustFill, { width: `${Math.min(profile.trustScore, 100)}%` }]} />
           </View>
         </View>
+      )}
+
+      {/* Trust Score (Landlord — DATA SCORE) */}
+      {user?.userType === 'landlord' && landlordDataScore && (
+        <TouchableOpacity
+          style={styles.trustSection}
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('TrustCenter')}
+        >
+          <View style={styles.trustHeader}>
+            <Text style={styles.trustTitle}>임대인 신뢰 점수 (DATA SCORE)</Text>
+            <View style={[styles.gradeBadge, { backgroundColor: getTrustGrade(landlordDataScore.score).color + '20' }]}>
+              <Text style={[styles.gradeText, { color: getTrustGrade(landlordDataScore.score).color }]}>
+                {getTrustGrade(landlordDataScore.score).label}
+              </Text>
+            </View>
+          </View>
+          <Text style={styles.trustScoreValue}>{Math.round(landlordDataScore.score)}점</Text>
+          <View style={styles.trustBar}>
+            <View style={[styles.trustFill, { width: `${Math.min(landlordDataScore.score, 100)}%` }]} />
+          </View>
+        </TouchableOpacity>
       )}
 
       {/* Verification Status (Tenant) */}

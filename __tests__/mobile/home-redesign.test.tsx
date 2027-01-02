@@ -15,6 +15,7 @@ let calculateRenewal5Pct: (d: number, r: number) => { maxDepositManwon: number; 
 const api = {
   fetchTenantProfile: vi.fn(),
   fetchLandlordStats: vi.fn(),
+  fetchDataScore: vi.fn(),
 }
 const authUser: { current: { userType: string; name?: string } | null } = {
   current: { userType: 'tenant', name: '김다운' },
@@ -82,6 +83,7 @@ export default {
     apiShim,
     `export const fetchTenantProfile = (...a) => globalThis.__homeV2QA.api.fetchTenantProfile(...a);
 export const fetchLandlordStats = (...a) => globalThis.__homeV2QA.api.fetchLandlordStats(...a);
+export const fetchDataScore = (...a) => globalThis.__homeV2QA.api.fetchDataScore(...a);
 `
   )
   const notif = join(dir, 'notif.js')
@@ -143,6 +145,12 @@ beforeEach(() => {
     totalViews: 120,
     totalFavorites: 9,
     unreadMessages: 2,
+  })
+  api.fetchDataScore.mockResolvedValue({
+    score: 78,
+    modelVersion: 'data-score-pilot-1.0',
+    dimensions: { clarity: 80, completeness: 75, recency: 80, consistency: 78, verifiability: 77 },
+    factCount: 5,
   })
   harness.__homeV2QA = { api, authUser, storage, sharedMessages }
 })
@@ -214,5 +222,17 @@ describe('HomeScreen v1.5 초슬림 핵심 가치 메인', () => {
     fireEvent.click(screen.getByText('전체 특약 한 번에 공유'))
     await waitFor(() => expect(sharedMessages.length).toBe(1))
     expect(sharedMessages[0]).toContain('근저당권')
+  })
+
+  it('임대인 홈에도 임대인 신뢰 점수(DATA SCORE)와 신뢰센터 이동을 표시한다', async () => {
+    authUser.current = { userType: 'landlord', name: '이집주' }
+    const navigate = vi.fn()
+    render(<HomeScreen navigation={{ navigate }} />)
+
+    await screen.findByText('임대인 신뢰 점수')
+    expect(screen.getByText('78점')).toBeVisible()
+
+    fireEvent.click(screen.getByText('신뢰센터 ›'))
+    expect(navigate).toHaveBeenCalledWith('TrustCenter')
   })
 })
