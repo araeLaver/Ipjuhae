@@ -149,7 +149,7 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
-describe('HomeScreen v2.0 인터랙티브 메인 개편', () => {
+describe('HomeScreen v1.5 초슬림 핵심 가치 메인', () => {
   it('법정 복비 5천만 원 미만 ×70 경감 및 재계약 5% 상한을 정확히 계산한다', () => {
     const fee = calculateBrokerFee(1000, 30) // 1000 + 3000 = 4000 < 5000 -> 1000 + 2100 = 3100 * 0.5% = 15.5
     expect(fee.appliedRuleLabel).toContain('×70')
@@ -160,14 +160,37 @@ describe('HomeScreen v2.0 인터랙티브 메인 개편', () => {
     expect(renewal.maxRentManwon).toBe(63)
   })
 
-  it('비로그인 상태에서도 API 호출 없이 즉시 통합 메인과 4-in-1 계산기가 동작한다', async () => {
+  it('비로그인 첫 화면은 핵심 이유 3가지와 가입 CTA에 집중하고 과도한 위젯을 숨긴다', async () => {
     authUser.current = null
-    render(<HomeScreen navigation={{ navigate: vi.fn() }} />)
+    const navigate = vi.fn()
+    render(<HomeScreen navigation={{ navigate }} />)
 
-    await screen.findByText('계약 전 숫자 바로 확인하기')
+    await screen.findByText('입주해가 해결하는 3가지')
     expect(api.fetchTenantProfile).not.toHaveBeenCalled()
+    // 첫 화면에는 4-in-1 계산기 입력창이나 예시 후보 집을 펼쳐두지 않는다
+    expect(screen.queryByText('HUG 126% 가입 가능 한도')).toBeNull()
+    expect(screen.queryByText('저장한 후보 집 (1)')).toBeNull()
 
-    // 4-in-1 탭 전환: 보증금 -> HUG 126% -> 재계약 5% -> 법정 복비
+    fireEvent.click(screen.getByText('무료로 시작하기'))
+    expect(navigate).toHaveBeenCalledWith('Auth', { screen: 'Register' })
+
+    fireEvent.click(screen.getByText('로그인 없이 10초 보증금 점검해보기 ›'))
+    expect(navigate).toHaveBeenCalledWith('DepositCheck')
+  })
+
+  it('로그인 후 홈은 신뢰 현황과 온디맨드 4-in-1 계산기 시트·후보 집 저장을 제공한다', async () => {
+    render(<HomeScreen navigation={{ navigate: vi.fn() }} />)
+    await screen.findByText('필요할 때 여는 계약 도구')
+    expect(screen.getByText('신뢰 점수')).toBeVisible()
+
+    // 4-in-1 계산기 타일을 눌렀을 때만 시트가 열린다
+    fireEvent.click(screen.getByText('4-in-1 계산기'))
+    expect(screen.getByText('현장 4-in-1 계산기')).toBeVisible()
+
+    fireEvent.click(screen.getByText('+ 후보 집 저장'))
+    await screen.findByText('점검한 집 #1')
+    expect(storage.has('deposit_check_candidates_v1')).toBe(true)
+
     fireEvent.click(screen.getByText('HUG 126%'))
     expect(screen.getByText('HUG 126% 가입 가능 한도')).toBeVisible()
 
@@ -178,27 +201,14 @@ describe('HomeScreen v2.0 인터랙티브 메인 개편', () => {
     expect(screen.getByText('법정 중개보수 상한 (VAT 별도)')).toBeVisible()
   })
 
-  it('지금 계산 저장 시 후보 집 비교함에 저장되고 Trust Card 즉시 회수 체험이 토글된다', async () => {
-    render(<HomeScreen navigation={{ navigate: vi.fn() }} />)
-    await screen.findByText('비교 중인 후보 집')
-
-    fireEvent.click(screen.getByText('+ 지금 계산 저장'))
-    await screen.findByText('점검한 집 #1')
-    expect(storage.has('deposit_check_candidates_v1')).toBe(true)
-
-    fireEvent.click(screen.getByText('즉시 회수 체험'))
-    expect(screen.getByText(/즉시 회수됨/)).toBeVisible()
-  })
-
-  it('공인중개사 모드는 상담 보드와 현장 바텀시트(필수 특약 3줄)를 앱 내부에서 바로 연다', async () => {
+  it('공인중개사 홈은 빠른 시작과 필수 특약 3줄 공유 시트를 앱 내부에서 바로 연다', async () => {
     authUser.current = { userType: 'broker', name: '박소장' }
     render(<HomeScreen navigation={{ navigate: vi.fn() }} />)
 
-    await screen.findByText('보증금 · HUG · 복비 바로 보여주기')
-    expect(screen.getByText('최근 손님 상담 비교함')).toBeVisible()
+    await screen.findByText('손님 상담 자리에서 바로 꺼내 쓰세요')
     expect(screen.queryByText(/아직 준비 중입니다/)).toBeNull()
 
-    fireEvent.click(screen.getByText('필수 특약 3줄'))
+    fireEvent.click(screen.getAllByText('필수 특약 3줄')[0])
     expect(screen.getByText('전월세 필수 특약 3줄')).toBeVisible()
 
     fireEvent.click(screen.getByText('전체 특약 한 번에 공유'))
