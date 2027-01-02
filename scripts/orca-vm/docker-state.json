@@ -1,0 +1,11 @@
+{
+  "provider": "docker",
+  "baseImage": "orca-ipjuhae-base:latest",
+  "authImage": "orca-ipjuhae-auth:latest",
+  "authContainer": "orca-ipjuhae-auth",
+  "containerPrefix": "orca-ipjuhae",
+  "sshUser": "node",
+  "repoUrl": "https://github.com/araeLaver/Ipjuhae.git",
+  "repoRef": "main",
+  "projectRoot": "/home/node/ipjuhae"
+}
